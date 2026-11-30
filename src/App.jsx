@@ -305,6 +305,7 @@ function ProjectArt({ niche }) {
 }
 
 
+
 /* =========================
    BOOKING MODAL
 ========================= */
@@ -313,6 +314,7 @@ function BookingModal({ open, onClose }) {
   const [form, setForm] = useState({
     name: '',
     contact: '',
+    email: '',
     service: 'Real estate videos',
     date: '',
     time: '',
@@ -320,6 +322,7 @@ function BookingModal({ open, onClose }) {
   })
 
   const [status, setStatus] = useState('idle')
+  const [errorMessage, setErrorMessage] = useState('')
 
   useEffect(() => {
     if (!open) return
@@ -334,7 +337,10 @@ function BookingModal({ open, onClose }) {
   }, [open, onClose])
 
   useEffect(() => {
-    if (open) setStatus('idle')
+    if (open) {
+      setStatus('idle')
+      setErrorMessage('')
+    }
   }, [open])
 
   if (!open) return null
@@ -346,29 +352,67 @@ function BookingModal({ open, onClose }) {
     }))
   }
 
-  async function submit(event) {
-    event.preventDefault()
-    setStatus('sending')
+  
+async function submit(event) {
+  event.preventDefault()
+  setErrorMessage('')
 
-    try {
-      const response = await fetch(`${API}/api/bookings`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(form),
-      })
+  const contact = form.contact.trim()
+  const email = form.email.trim()
 
-      if (!response.ok) {
-        throw new Error('Booking request failed')
-      }
-
-      setStatus('success')
-    } catch (error) {
-      console.error(error)
-      setStatus('error')
-    }
+  // At least one contact detail is required
+  if (!contact && !email) {
+    setErrorMessage('Please enter your contact number or email address.')
+    setStatus('error')
+    return
   }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    setErrorMessage('Please enter a valid Email address.')
+    setStatus('error')
+    return
+  }
+
+  if (contact && !/^\+?[0-9\s()-]{7,20}$/.test(contact)) {
+    setErrorMessage('Please enter a valid contact number with country code.')
+    setStatus('error')
+    return
+  }
+
+  setStatus('sending')
+
+  try {
+    const response = await fetch(`${API}/api/bookings`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: form.name.trim(),
+        contact,
+        email,
+        service: form.service,
+        date: form.date,
+        time: form.time,
+        note: form.note,
+      }),
+    })
+
+    const result = await response.json()
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Booking request failed.')
+    }
+
+    setStatus('success')
+
+  } catch (error) {
+    console.error('BOOKING ERROR:', error)
+    setErrorMessage(error.message || 'Something went wrong. Please try again.')
+    setStatus('error')
+  }
+}
+
 
   return (
     <div
@@ -413,18 +457,42 @@ function BookingModal({ open, onClose }) {
 
             <label>Your Name</label>
             <input
+              type="text"
               required
               value={form.name}
               placeholder="Enter your name"
               onChange={(event) => update('name', event.target.value)}
             />
 
-            <label>WhatsApp or Email</label>
+            <label>Contact Number</label>
             <input
-              required
-              value={form.contact}
-              placeholder="Enter your contact"
-              onChange={(event) => update('contact', event.target.value)}
+  type="tel"
+  name="contact"
+  value={form.contact || ''}
+  onChange={(event) => {
+    const digits = event.target.value
+      .replace(/\D/g, '')
+      .slice(0, 10);
+
+    setForm((prev) => ({
+      ...prev,
+      contact: digits
+    }));
+  }}
+  maxLength={10}
+  minLength={10}
+  inputMode="numeric"
+  pattern="[0-9]{10}"
+  placeholder="Enter 10-digit mobile number"
+  required
+/>
+
+            <label>Email Address</label>
+            <input
+              type="email"
+              value={form.email}
+              placeholder="Enter your email address"
+              onChange={(event) => update('email', event.target.value)}
             />
 
             <label>Service Required</label>
@@ -471,7 +539,7 @@ function BookingModal({ open, onClose }) {
 
             {status === 'error' && (
               <p className="form-error">
-                Something went wrong. Please try again.
+                {errorMessage}
               </p>
             )}
 
@@ -488,6 +556,7 @@ function BookingModal({ open, onClose }) {
     </div>
   )
 }
+
 
 /* =========================
    PLAN CALCULATOR

@@ -1,4 +1,3 @@
-
 import express from 'express';
 import cors from 'cors';
 import mysql from 'mysql2/promise';
@@ -9,11 +8,11 @@ import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
+import { parsePhoneNumberFromString } from 'libphonenumber-js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Load environment variables from server/.env
 dotenv.config({ path: path.join(__dirname, '.env') });
 
 const app = express();
@@ -26,7 +25,7 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
 // ========================================
-// MEDIA UPLOAD FOLDER
+// UPLOADS
 // ========================================
 
 const uploadDir = path.join(__dirname, 'uploads');
@@ -38,7 +37,7 @@ if (!fs.existsSync(uploadDir)) {
 app.use('/uploads', express.static(uploadDir));
 
 // ========================================
-// MYSQL CONNECTION
+// DATABASE
 // ========================================
 
 const pool = mysql.createPool({
@@ -52,52 +51,33 @@ const pool = mysql.createPool({
 });
 
 // ========================================
-// RESOURCE CONFIGURATION
+// RESOURCES
 // ========================================
 
 const resources = {
   projects: {
     table: 'projects',
     fields: [
-      'niche',
-      'format',
-      'title',
-      'description',
-      'icon',
-      'media_url',
-      'media_type',
-      'thumbnail_url',
-      'external_url',
-      'sort_order',
-      'is_published'
+      'niche', 'format', 'title', 'description', 'icon',
+      'media_url', 'media_type', 'thumbnail_url',
+      'external_url', 'sort_order', 'is_published'
     ]
   },
 
   thumbnails: {
     table: 'thumbnails',
     fields: [
-      'niche',
-      'before_text',
-      'after_text',
-      'before_image',
-      'after_image',
-      'image_url',
-      'sort_order',
-      'is_published'
+      'niche', 'format', 'before_text', 'after_text',
+      'before_image', 'after_image', 'image_url',
+      'sort_order', 'is_published'
     ]
   },
 
   services: {
     table: 'services',
     fields: [
-      'title',
-      'icon',
-      'description',
-      'tags',
-      'points',
-      'turnaround',
-      'sort_order',
-      'is_published'
+      'title', 'icon', 'description', 'tags', 'points',
+      'turnaround', 'sort_order', 'is_published'
     ],
     jsonFields: ['tags', 'points']
   },
@@ -105,15 +85,9 @@ const resources = {
   pricing: {
     table: 'pricing_plans',
     fields: [
-      'name',
-      'description',
-      'features',
-      'button_text',
-      'plan_style',
-      'price_inr',
-      'price_usd',
-      'sort_order',
-      'is_published'
+      'name', 'description', 'features', 'button_text',
+      'plan_style', 'price_inr', 'price_usd',
+      'sort_order', 'is_published'
     ],
     jsonFields: ['features']
   },
@@ -121,29 +95,21 @@ const resources = {
   milestones: {
     table: 'milestones',
     fields: [
-      'title',
-      'description',
-      'sort_order',
-      'is_published'
+      'title', 'description', 'sort_order', 'is_published'
     ]
   },
 
   testimonials: {
     table: 'testimonials',
     fields: [
-      'client_name',
-      'client_role',
-      'message',
-      'rating',
-      'image_url',
-      'sort_order',
-      'is_published'
+      'client_name', 'client_role', 'message',
+      'rating', 'image_url', 'sort_order', 'is_published'
     ]
   }
 };
 
 // ========================================
-// AUTHENTICATION MIDDLEWARE
+// AUTHENTICATION
 // ========================================
 
 function authenticate(req, res, next) {
@@ -163,11 +129,7 @@ function authenticate(req, res, next) {
       throw new Error('JWT_SECRET is missing');
     }
 
-    req.admin = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-
+    req.admin = jwt.verify(token, process.env.JWT_SECRET);
     next();
 
   } catch (error) {
@@ -193,7 +155,7 @@ app.get('/api/health', async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error.message);
+    console.error('HEALTH ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -259,7 +221,6 @@ app.post('/api/auth/login', async (req, res) => {
 
     res.json({
       success: true,
-      message: 'Login successful',
       token,
       admin: {
         id: admin.id,
@@ -270,7 +231,7 @@ app.post('/api/auth/login', async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('LOGIN ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -280,13 +241,13 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 // ========================================
-// GET LOGGED-IN ADMIN
+// CURRENT ADMIN
 // ========================================
 
 app.get('/api/auth/me', authenticate, async (req, res) => {
   try {
     const [rows] = await pool.execute(
-      'SELECT id, name, email, role FROM admins WHERE id = ?',
+      'SELECT id, name, email, role FROM admins WHERE id = ? LIMIT 1',
       [req.admin.id]
     );
 
@@ -303,17 +264,17 @@ app.get('/api/auth/me', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('ADMIN PROFILE ERROR:', error);
 
     res.status(500).json({
       success: false,
-      message: 'Unable to fetch admin'
+      message: 'Unable to load admin profile'
     });
   }
 });
 
 // ========================================
-// PUBLIC CONTENT APIs
+// PUBLIC CONTENT
 // ========================================
 
 app.get('/api/public/:resource', async (req, res) => {
@@ -339,7 +300,7 @@ app.get('/api/public/:resource', async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('PUBLIC CONTENT ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -349,10 +310,15 @@ app.get('/api/public/:resource', async (req, res) => {
 });
 
 // ========================================
-// ADMIN: GET ALL CONTENT
+// ADMIN GET CONTENT
 // ========================================
 
-app.get('/api/admin/:resource', authenticate, async (req, res) => {
+app.get('/api/admin/:resource', authenticate, async (req, res, next) => {
+  // Let the dedicated bookings endpoint handle this URL.
+  if (req.params.resource === 'bookings') {
+    return next();
+  }
+
   try {
     const config = resources[req.params.resource];
 
@@ -374,7 +340,7 @@ app.get('/api/admin/:resource', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('ADMIN GET CONTENT ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -384,18 +350,15 @@ app.get('/api/admin/:resource', authenticate, async (req, res) => {
 });
 
 // ========================================
-// ADMIN: CREATE CONTENT
+// ADMIN CREATE CONTENT
 // ========================================
 
 app.post('/api/admin/:resource', authenticate, async (req, res, next) => {
-
-  // Upload request ko neeche wale upload API tak jaane do
   if (req.params.resource === 'upload') {
     return next();
-  }  
-  
-  try {
+  }
 
+  try {
     const config = resources[req.params.resource];
 
     if (!config) {
@@ -440,7 +403,7 @@ app.post('/api/admin/:resource', authenticate, async (req, res, next) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('CREATE CONTENT ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -450,7 +413,7 @@ app.post('/api/admin/:resource', authenticate, async (req, res, next) => {
 });
 
 // ========================================
-// ADMIN: UPDATE CONTENT
+// ADMIN UPDATE CONTENT
 // ========================================
 
 app.put('/api/admin/:resource/:id', authenticate, async (req, res) => {
@@ -507,7 +470,7 @@ app.put('/api/admin/:resource/:id', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('UPDATE CONTENT ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -517,10 +480,14 @@ app.put('/api/admin/:resource/:id', authenticate, async (req, res) => {
 });
 
 // ========================================
-// ADMIN: DELETE CONTENT
+// ADMIN DELETE CONTENT
 // ========================================
 
-app.delete('/api/admin/:resource/:id', authenticate, async (req, res) => {
+app.delete('/api/admin/:resource/:id', authenticate, async (req, res, next) => {
+  if (req.params.resource === 'bookings') {
+    return next();
+  }
+
   try {
     const config = resources[req.params.resource];
 
@@ -549,7 +516,7 @@ app.delete('/api/admin/:resource/:id', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('DELETE CONTENT ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -559,17 +526,14 @@ app.delete('/api/admin/:resource/:id', authenticate, async (req, res) => {
 });
 
 // ========================================
-// SITE CONTENT APIs
+// SITE CONTENT
 // ========================================
 
-// Public: get one site content section
 app.get('/api/public/site-content/:key', async (req, res) => {
   try {
     const [rows] = await pool.execute(
-      `SELECT content
-       FROM site_content
-       WHERE section_key = ?
-       LIMIT 1`,
+      `SELECT content FROM site_content
+       WHERE section_key = ? LIMIT 1`,
       [req.params.key]
     );
 
@@ -586,7 +550,7 @@ app.get('/api/public/site-content/:key', async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('PUBLIC SITE CONTENT ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -595,14 +559,12 @@ app.get('/api/public/site-content/:key', async (req, res) => {
   }
 });
 
-// Admin: get one site content section
 app.get('/api/admin/site-content/:key', authenticate, async (req, res) => {
   try {
     const [rows] = await pool.execute(
       `SELECT section_key, content
        FROM site_content
-       WHERE section_key = ?
-       LIMIT 1`,
+       WHERE section_key = ? LIMIT 1`,
       [req.params.key]
     );
 
@@ -619,7 +581,7 @@ app.get('/api/admin/site-content/:key', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('ADMIN SITE CONTENT ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -628,7 +590,6 @@ app.get('/api/admin/site-content/:key', authenticate, async (req, res) => {
   }
 });
 
-// Admin: create or update site content
 app.put('/api/admin/site-content/:key', authenticate, async (req, res) => {
   try {
     const { content } = req.body;
@@ -653,7 +614,7 @@ app.put('/api/admin/site-content/:key', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('SAVE SITE CONTENT ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -663,7 +624,7 @@ app.put('/api/admin/site-content/:key', authenticate, async (req, res) => {
 });
 
 // ========================================
-// MEDIA UPLOAD CONFIGURATION
+// FILE UPLOAD
 // ========================================
 
 const storage = multer.diskStorage({
@@ -695,11 +656,9 @@ const allowedMimeTypes = [
 
 const upload = multer({
   storage,
-
   limits: {
     fileSize: 500 * 1024 * 1024
   },
-
   fileFilter: (req, file, cb) => {
     if (allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
@@ -711,7 +670,6 @@ const upload = multer({
   }
 });
 
-// Admin: upload image/video
 app.post(
   '/api/admin/upload',
   authenticate,
@@ -735,7 +693,7 @@ app.post(
 );
 
 // ========================================
-// ADMIN: GET BOOKINGS
+// ADMIN BOOKINGS
 // ========================================
 
 app.get('/api/admin/bookings', authenticate, async (req, res) => {
@@ -750,7 +708,7 @@ app.get('/api/admin/bookings', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('GET BOOKINGS ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -758,10 +716,6 @@ app.get('/api/admin/bookings', authenticate, async (req, res) => {
     });
   }
 });
-
-// ========================================
-// ADMIN: UPDATE BOOKING STATUS
-// ========================================
 
 app.patch(
   '/api/admin/bookings/:id/status',
@@ -803,7 +757,7 @@ app.patch(
       });
 
     } catch (error) {
-      console.error(error);
+      console.error('UPDATE BOOKING STATUS ERROR:', error);
 
       res.status(500).json({
         success: false,
@@ -812,10 +766,6 @@ app.patch(
     }
   }
 );
-
-// ========================================
-// ADMIN: DELETE BOOKING
-// ========================================
 
 app.delete('/api/admin/bookings/:id', authenticate, async (req, res) => {
   try {
@@ -837,7 +787,7 @@ app.delete('/api/admin/bookings/:id', authenticate, async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('DELETE BOOKING ERROR:', error);
 
     res.status(500).json({
       success: false,
@@ -850,36 +800,176 @@ app.delete('/api/admin/bookings/:id', authenticate, async (req, res) => {
 // PUBLIC BOOKING FORM
 // ========================================
 
+
 app.post('/api/bookings', async (req, res) => {
   try {
     const {
       name,
       contact,
+      email,
+      countryCode,
       service,
       date,
       time,
-      note
+      note,
+      packageName,
+      package_name,
+      packagePrice,
+      package_price,
+      format,
+      quantity,
+      calculatorDetails,
+      calculator_details
     } = req.body;
 
-    if (
-      !name?.trim() ||
-      !contact?.trim() ||
-      !service?.trim()
-    ) {
+    const cleanName = String(name || '').trim();
+    const cleanContact = String(contact || '').trim();
+    const cleanEmail = String(email || '').trim();
+    const cleanService = String(service || '').trim();
+
+    if (!cleanName || !cleanService) {
       return res.status(400).json({
         success: false,
-        message: 'Name, contact and service are required'
+        message: 'Name and service are required.'
       });
     }
 
+    if (!cleanContact && !cleanEmail) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a contact number or email.'
+      });
+    }
+
+    // Validate email separately
+    if (
+      cleanEmail &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address.'
+      });
+    }
+
+    // Validate and format phone number
+    let savedContact = '';
+
+    if (cleanContact) {
+      const dialCode = String(countryCode || '+91').trim();
+
+      const phoneInput = cleanContact.startsWith('+')
+        ? cleanContact
+        : `${dialCode}${cleanContact.replace(/\D/g, '')}`;
+
+      const phoneNumber = parsePhoneNumberFromString(phoneInput);
+
+      if (!phoneNumber || !phoneNumber.isValid()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid contact number.'
+        });
+      }
+
+      savedContact = phoneNumber.number;
+    }
+
+    const savedEmail = cleanEmail
+      ? cleanEmail.toLowerCase()
+      : null;
+
+    const selectedPackageName =
+      packageName ?? package_name ?? null;
+
+    const selectedPackagePrice =
+      packagePrice ?? package_price ?? null;
+
+    const selectedCalculatorDetails =
+      calculatorDetails ?? calculator_details ?? null;
+
+    const parsedPrice =
+      selectedPackagePrice === '' ||
+      selectedPackagePrice === null ||
+      selectedPackagePrice === undefined
+        ? null
+        : Number(selectedPackagePrice);
+
+    const parsedQuantity =
+      quantity === '' ||
+      quantity === undefined ||
+      quantity === null
+        ? null
+        : Number(quantity);
+
+    if (
+      parsedPrice !== null &&
+      (!Number.isFinite(parsedPrice) || parsedPrice < 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid package price.'
+      });
+    }
+
+    if (
+      parsedQuantity !== null &&
+      (!Number.isInteger(parsedQuantity) || parsedQuantity < 1)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid quantity.'
+      });
+    }
+
+    const allowedFormats = [
+      'short',
+      'long',
+      'short-form',
+      'long-form'
+    ];
+
+    if (
+      format &&
+      !allowedFormats.includes(String(format).toLowerCase())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid video format.'
+      });
+    }
+
+    const calculatorJson =
+      selectedCalculatorDetails == null
+        ? null
+        : JSON.stringify(selectedCalculatorDetails);
+
     const [result] = await pool.execute(
       `INSERT INTO bookings
-       (name, contact, service, booking_date, booking_time, note)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      (
+        name,
+        contact,
+        email,
+        service,
+        package_name,
+        package_price,
+        format,
+        quantity,
+        calculator_details,
+        booking_date,
+        booking_time,
+        note
+      )
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        name.trim(),
-        contact.trim(),
-        service.trim(),
+        cleanName,
+        savedContact,
+        savedEmail,
+        cleanService,
+        selectedPackageName,
+        parsedPrice,
+        format ? String(format).toLowerCase() : null,
+        parsedQuantity,
+        calculatorJson,
         date || null,
         time || null,
         note || null
@@ -888,26 +978,27 @@ app.post('/api/bookings', async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: 'Enquiry saved successfully',
+      message: 'Booking request saved successfully.',
       id: result.insertId
     });
 
   } catch (error) {
-    console.error(error);
+    console.error('BOOKING SUBMISSION ERROR:', error);
 
     res.status(500).json({
       success: false,
-      message: 'Unable to save enquiry'
+      message: 'Unable to save booking. Please try again.'
     });
   }
 });
+
 
 // ========================================
 // ERROR HANDLER
 // ========================================
 
 app.use((error, req, res, next) => {
-  console.error(error);
+  console.error('SERVER ERROR:', error);
 
   res.status(400).json({
     success: false,

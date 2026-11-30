@@ -109,7 +109,7 @@ const MENU = [
   { id: 'pricing', label: 'Pricing Plans', icon: '₹' },
   { id: 'milestones', label: 'Milestones', icon: '◇' },
   { id: 'testimonials', label: 'Testimonials', icon: '❝' },
-  { id: 'bookings', label: 'Bookings', icon: '▤' },
+  { id: 'bookings', label: 'Book a call', icon: '▤' },
 ]
 
 const EMPTY_BOOKING_STATUS = 'new'
@@ -1061,7 +1061,8 @@ export default function Admin({ onExit }) {
                   <thead>
                     <tr>
                       <th>Client</th>
-                      <th>Contact</th>
+                      <th>Contact number</th>
+                      <th>Email Address</th>
                       <th>Service</th>
                       <th>Date / Time</th>
                       <th>Note</th>
@@ -1070,60 +1071,59 @@ export default function Admin({ onExit }) {
                     </tr>
                   </thead>
 
-                  <tbody>
-                    {bookings.map((booking) => (
-                      <tr key={booking.id}>
-                        <td>
-                          <strong>{booking.name}</strong>
-                          <small>#{booking.id}</small>
-                        </td>
+                 <tbody>
+  {bookings.map((booking) => (
+    <tr key={booking.id}>
+      <td>
+        <strong>{booking.name}</strong>
+        <small>#{booking.id}</small>
+      </td>
 
-                        <td>{booking.contact}</td>
-                        <td>{booking.service}</td>
+      <td>{booking.contact || '—'}</td>
+      <td>{booking.email || '—'}</td>
+      <td>{booking.service || '—'}</td>
 
-                        <td>
-                          {booking.booking_date || '—'}
-                          <small>
-                            {booking.booking_time || ''}
-                          </small>
-                        </td>
+      <td>
+        {booking.booking_date || '—'}
+        <small>
+          {booking.booking_time || ''}
+        </small>
+      </td>
 
-                        <td className="admin-booking-note">
-                          {booking.note || '—'}
-                        </td>
+      <td className="admin-booking-note">
+        {booking.note || '—'}
+      </td>
 
-                        <td>
-                          <select
-                            className="admin-booking-status"
-                            value={
-                              booking.status || EMPTY_BOOKING_STATUS
-                            }
-                            onChange={(event) =>
-                              updateBookingStatus(
-                                booking.id,
-                                event.target.value
-                              )
-                            }
-                          >
-                            <option value="new">New</option>
-                            <option value="contacted">Contacted</option>
-                            <option value="in_progress">In progress</option>
-                            <option value="completed">Completed</option>
-                            <option value="cancelled">Cancelled</option>
-                          </select>
-                        </td>
+      <td>
+        <select
+          className="admin-booking-status"
+          value={booking.status || EMPTY_BOOKING_STATUS}
+          onChange={(event) =>
+            updateBookingStatus(
+              booking.id,
+              event.target.value
+            )
+          }
+        >
+          <option value="new">New</option>
+          <option value="contacted">Contacted</option>
+          <option value="in_progress">In progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </td>
 
-                        <td>
-                          <button
-                            className="admin-delete-text"
-                            onClick={() => deleteBooking(booking)}
-                          >
-                            Delete
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
+      <td>
+        <button
+          className="admin-delete-text"
+          onClick={() => deleteBooking(booking)}
+        >
+          Delete
+        </button>
+      </td>
+    </tr>
+  ))}
+</tbody>
                 </table>
               </div>
             )}
