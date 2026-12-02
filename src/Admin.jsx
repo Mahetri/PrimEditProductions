@@ -27,14 +27,11 @@ const SECTIONS = {
   thumbnails: {
     title: 'Thumbnails',
     singular: 'Thumbnail',
-    description: 'Manage before-and-after thumbnail designs.',
+    description: 'Manage your final thumbnail designs.',
     fields: [
       ['niche', 'Category'],
-      ['before_text', 'Before text'],
-      ['after_text', 'After text'],
-      ['before_image', 'Before image', 'upload'],
-      ['after_image', 'After image', 'upload'],
-      ['image_url', 'Thumbnail image URL', 'upload'],
+      ['format', 'Format (short / long)', 'select'],
+      ['image_url', 'Final Thumbnail', 'upload'],
       ['sort_order', 'Display order', 'number'],
       ['is_published', 'Published', 'checkbox'],
     ],
@@ -143,6 +140,8 @@ function getInitialForm(section) {
       result[key] = 0
     } else if (key === 'media_type') {
       result[key] = 'video'
+    } else if (key === 'format') {
+      result[key] = 'short'
     } else {
       result[key] = ''
     }
@@ -230,6 +229,7 @@ export default function Admin({ onExit }) {
   const [form, setForm] = useState({})
   const [saving, setSaving] = useState(false)
   const [search, setSearch] = useState('')
+  const [thumbnailFormatFilter, setThumbnailFormatFilter] = useState('all')
   const [uploading, setUploading] = useState('')
 
   const authHeaders = useMemo(
@@ -562,9 +562,18 @@ export default function Admin({ onExit }) {
     (item) => (item.status || EMPTY_BOOKING_STATUS) === 'new'
   ).length
 
-  const filteredItems = (data[active] || []).filter((item) =>
-    JSON.stringify(item).toLowerCase().includes(search.toLowerCase())
-  )
+  const filteredItems = (data[active] || []).filter((item) => {
+    const matchesSearch = JSON.stringify(item)
+      .toLowerCase()
+       .includes(search.toLowerCase())
+    
+    const matchesFormat =
+      active !== 'thumbnails' ||
+      thumbnailFormatFilter === 'all' ||
+      (item.format || '') === thumbnailFormatFilter
+    
+    return matchesSearch && matchesFormat
+  })
 
   if (!token) {
     return (
@@ -882,6 +891,21 @@ export default function Admin({ onExit }) {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />
+
+              {active === 'thumbnails' && (
+                <select
+                  className="admin-booking-status"
+                  value={thumbnailFormatFilter}
+                  onChange={(event) =>
+                    setThumbnailFormatFilter(event.target.value)
+                  }
+                >
+                  <option value="all">All Formats</option>
+                  <option value="short">Short Form (9:16)</option>
+                  <option value="long">Long Form (16:9)</option>
+                  <option value="">Unassigned</option>
+                </select>
+              )}
 
               <button
                 className="admin-secondary-btn"
@@ -1217,6 +1241,21 @@ export default function Admin({ onExit }) {
                               )
                             }
                           />
+                        ) : type === 'select' ? (
+                          <select
+                            id={`field-${key}`}
+                            value={form[key] ?? 'short'}
+                            onChange={(event) =>
+                              updateField(key, event.target.value)
+                            }
+                          >
+                            <option value="short">
+                              Short Form (9:16)
+                            </option>
+                            <option value="long">
+                              Long Form (16:9)
+                            </option>
+                          </select>
                         ) : type === 'upload' ? (
                           <div className="admin-upload-field">
                             <input

@@ -971,6 +971,15 @@ footer {
   background: var(--surface);
 }
 
+.final-thumbnail-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
 .thumb-art {
   position: absolute;
   inset: 0;
@@ -1016,7 +1025,9 @@ footer {
 .thumb-art.after {
   background: linear-gradient(135deg, #361653, #160f22);
   color: white;
-  clip-path: inset(0 calc(100% - var(--compare, 50%)) 0 0);
+  clip-path: none;
+  width: 100%;
+  height: 100%;
 }
 
 .compare-label {

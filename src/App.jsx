@@ -4,6 +4,22 @@ import './App.css'
 
 const API = 'http://localhost:5000'
 
+
+function formatMoney(amount, currency = 'INR') {
+  const value = Number(amount) || 0
+
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: currency === 'INR' ? 0 : 2,
+    }).format(value)
+  } catch {
+    return `${currency} ${value.toLocaleString()}`
+  }
+}
+
+
 async function fetchPublicRows(resource) {
   const response = await fetch(`${API}/api/public/${resource}`)
   if (!response.ok) throw new Error(`Could not load ${resource}`)
@@ -45,10 +61,6 @@ function normalizeProject(row) {
 function normalizeThumbnail(row) {
   return {
     ...row,
-    before: row.before ?? row.before_text ?? 'BEFORE',
-    after: row.after ?? row.after_text ?? 'AFTER',
-    before_image: assetUrl(row.before_image),
-    after_image: assetUrl(row.after_image || row.image_url),
     image_url: assetUrl(row.image_url),
   }
 }
@@ -204,11 +216,11 @@ const calculatorSteps = [
     description: 'Select the approximate raw footage size per video.',
     options: [
       ['Less than 50 GB', '3–4 days turnaround', 1],
-      ['50 GB – 100 GB', '4–5 days turnaround', 1],
-      ['100 GB – 200 GB', '5–6 days turnaround', 1],
-      ['200 GB – 500 GB', '6–8 days turnaround', 1],
-      ['500 GB – 1 TB', '8–10 days turnaround', 1],
-      ['1 TB Plus', '10–14 days turnaround', 1],
+      ['50 GB – 100 GB', '4–5 days turnaround', 1.10],
+      ['100 GB – 200 GB', '5–6 days turnaround', 1.20],
+      ['200 GB – 500 GB', '6–8 days turnaround', 1.35],
+      ['500 GB – 1 TB', '8–10 days turnaround', 1.50],
+      ['1 TB Plus', '10–14 days turnaround', 1.75],
     ],
   },
   {
@@ -562,26 +574,30 @@ async function submit(event) {
    PLAN CALCULATOR
 ========================= */
 
-function CalculatorModal({ open, onClose, onBookCall, settings }) {
+function CalculatorModal({
+  open,
+  onClose,
+  onBookCall,
+  settings,
+  currencyData,
+}) {
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState({})
-  const [currency, setCurrency] = useState('USD')
+  const currency = currencyData?.currency || 'INR'
+  const conversionRate = Number(currencyData?.rates?.[currency]) || 1
   const [shorts, setShorts] = useState(0)
   const [thumbnailsCount, setThumbnailsCount] = useState(0)
   const [showResult, setShowResult] = useState(false)
 
-  const liveSteps =
-    Array.isArray(settings?.steps) && settings.steps.length >= 5
-      ? settings.steps
-      : calculatorSteps
+  const liveSteps = calculatorSteps
 
   const liveVolumes =
     Array.isArray(settings?.volumeOptions) && settings.volumeOptions.length
       ? settings.volumeOptions
+      
       : volumeOptions
 
-  const rate = Number(settings?.currencyRate) || 85
-  const shortAddonPrice = Number(settings?.shortAddonPrice) || 50
+      const shortAddonPrice = Number(settings?.shortAddonPrice) || 50
   const thumbnailAddonPrice = Number(settings?.thumbnailAddonPrice) || 30
 
   useEffect(() => {
@@ -603,7 +619,6 @@ function CalculatorModal({ open, onClose, onBookCall, settings }) {
       setShorts(0)
       setThumbnailsCount(0)
       setShowResult(false)
-      setCurrency('USD')
     }
   }, [open])
 
@@ -616,14 +631,19 @@ function CalculatorModal({ open, onClose, onBookCall, settings }) {
   const selectedStyle = liveSteps[4]?.options?.[answers.style]
   const selectedVolume = liveVolumes[answers.volume]
 
-  const basePrice = selectedStage?.[2] || 400
+  const basePrice = Number(selectedStage?.[2]) || 400
+
+  const typeMultiplier = Number(selectedType?.[2]) || 1
+  const lengthMultiplier = Number(selectedLength?.[2]) || 1
+  const rawMultiplier = Number(selectedRaw?.[2]) || 1
+  const styleMultiplier = Number(selectedStyle?.[2]) || 1
 
   const unitPrice = Math.round(
     basePrice *
-    (selectedType?.[2] || 1) *
-    (selectedLength?.[2] || 1) *
-    (selectedRaw?.[2] || 1) *
-    (selectedStyle?.[2] || 1)
+    typeMultiplier *
+    lengthMultiplier *
+    rawMultiplier *
+    styleMultiplier
   )
 
   const quantity = selectedVolume?.count || 1
@@ -638,11 +658,12 @@ function CalculatorModal({ open, onClose, onBookCall, settings }) {
   const total = editingTotal + addOnTotal
 
   function money(value) {
-    if (currency === 'USD') {
-      return `$${Math.round(value).toLocaleString('en-US')}`
-    }
+    const amountInINR = Number(value || 0)
 
-    return `₹${Math.round(value * rate).toLocaleString('en-IN')}`
+    return formatMoney(
+      amountInINR * conversionRate,
+      currency
+    )
   }
 
   function selectOption(key, index) {
@@ -911,24 +932,6 @@ function CalculatorModal({ open, onClose, onBookCall, settings }) {
             <p>
               Here’s an estimate based on the options you selected.
             </p>
-
-            <div className="currency-switch">
-              <button
-                type="button"
-                className={currency === 'USD' ? 'active' : ''}
-                onClick={() => setCurrency('USD')}
-              >
-                $ USD
-              </button>
-
-              <button
-                type="button"
-                className={currency === 'INR' ? 'active' : ''}
-                onClick={() => setCurrency('INR')}
-              >
-                ₹ INR
-              </button>
-            </div>
 
             <div className="plan-breakdown">
               <div>
@@ -1354,8 +1357,15 @@ function AboutPage({
    PRICING SECTION
 ========================= */
 
-function PricingSection({ plans: savedPlans = [], openCalculator, openBooking }) {
-  const [currency, setCurrency] = useState('INR')
+function PricingSection({
+  plans: savedPlans = [],
+  openCalculator,
+  openBooking,
+  currencyData,
+}) 
+{
+  const currency = currencyData?.currency || 'INR'
+  const conversionRate = Number(currencyData?.rates?.[currency]) || 1
 
   const fallbackPlans = [
     {
@@ -1395,22 +1405,6 @@ function PricingSection({ plans: savedPlans = [], openCalculator, openBooking })
         Choose a plan that works for your content and goals.
       </p>
 
-      <div className="currency-switch">
-        <button
-          className={currency === 'INR' ? 'active' : ''}
-          onClick={() => setCurrency('INR')}
-        >
-          ₹ INR
-        </button>
-
-        <button
-          className={currency === 'USD' ? 'active' : ''}
-          onClick={() => setCurrency('USD')}
-        >
-          $ USD
-        </button>
-      </div>
-
       <div className="pricing-grid">
         {plans.map((plan) => (
           <article
@@ -1430,16 +1424,21 @@ function PricingSection({ plans: savedPlans = [], openCalculator, openBooking })
 
             <div className="pricing-amount">
               <strong>
-                {currency === 'INR' && plan.price_inr
-                  ? `₹${Number(plan.price_inr).toLocaleString('en-IN')}`
-                  : currency === 'USD' && plan.price_usd
-                    ? `$${Number(plan.price_usd).toLocaleString('en-US')}`
-                    : 'Custom'}
+                {plan.price_inr !== undefined &&
+                plan.price_inr !== null &&
+                plan.price_inr !== ''
+                  ? formatMoney(
+                      Number(plan.price_inr) * conversionRate,
+                      currency
+                    )
+                  : 'Custom'}
               </strong>
               <span>
-                {plan.price_inr || plan.price_usd
+                {plan.price_inr !== undefined &&
+                plan.price_inr !== null &&
+                plan.price_inr !== ''
                   ? `${currency} · Per plan`
-                  : `${currency} · Quote`}
+                  : 'Custom Quote'}
               </span>
             </div>
 
@@ -1541,6 +1540,36 @@ function App() {
   const [livePricing, setLivePricing] = useState([])
   const [liveTestimonials, setLiveTestimonials] = useState([])
   const [calculatorSettings, setCalculatorSettings] = useState(null)
+
+  
+const [currencyData, setCurrencyData] = useState({
+  currency: 'INR',
+  country: 'IN',
+  rates: { INR: 1 },
+})
+
+useEffect(() => {
+  let active = true
+
+  fetch(`${API}/api/public/currency`)
+    .then((response) => {
+      if (!response.ok) throw new Error('Currency request failed')
+      return response.json()
+    })
+    .then((data) => {
+      if (active && data.success) {
+        setCurrencyData(data)
+      }
+    })
+    .catch((error) => {
+      console.error('Currency detection failed:', error)
+    })
+
+  return () => {
+    active = false
+  }
+}, [])
+
 
   useEffect(() => {
     let active = true
@@ -1793,11 +1822,15 @@ function App() {
 
   const visibleThumbs = useMemo(
     () =>
-      liveThumbnails.filter(
-        (thumb) =>
-          thumbNiche === 'All' || thumb.niche === thumbNiche
-      ),
-    [liveThumbnails, thumbNiche]
+      liveThumbnails.filter((thumb) => {
+        const itemFormat = String(thumb.format || '').trim().toLowerCase()
+        
+        return (
+          itemFormat === thumbFormat &&
+          (thumbNiche === 'All' || thumb.niche === thumbNiche)
+        )
+      }),
+    [liveThumbnails, thumbFormat, thumbNiche]
   )
 
   const currentThumb = visibleThumbs[thumbIndex]
@@ -2118,7 +2151,10 @@ function App() {
               type="button"
               key={item}
               className={thumbFormat === item ? 'active' : ''}
-              onClick={() => setThumbFormat(item)}
+              onClick={() => {
+                setThumbFormat(item)
+                setThumbIndex(0)
+              }}
             >
               {item === 'long'
                 ? 'Long-form · 16:9'
@@ -2143,67 +2179,30 @@ function App() {
         </div>
 
         {currentThumb && (
-          <div
-            className="thumbnail-viewer"
-            style={{
-              '--compare': `${compare}%`,
-            }}
-          >
-            <div
-              className="thumb-art before"
-              style={
-                currentThumb.before_image
-                  ? {
-                      backgroundImage: `url(${currentThumb.before_image})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }
-                  : undefined
-              }
-            >
-              <div className="thumb-shape" />
-              <strong>{currentThumb.before}</strong>
-            </div>
+          <div className="thumbnail-viewer">
+            {currentThumb.image_url ? (
+              <img
+              src={currentThumb.image_url}
+              alt="Final Thumbnail"
+              className="final-thumbnail-image"
+              />
+            ) : (
+          
+              <div className={`thumb-art after ${currentThumb.niche
+                .toLowerCase()
+                .replaceAll(' ', '-')}`}>
+                  <strong>{currentThumb.after || currentThumb.niche}</strong>
+                  <small>{currentThumb.niche}</small>
+              </div>
+            )}
+          </div>)}
 
-            <div
-              className="thumb-art after"
-              style={
-                currentThumb.after_image
-                  ? {
-                      backgroundImage: `url(${currentThumb.after_image})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }
-                  : undefined
-              }
-            >
-              <div className="thumb-shape" />
-              <strong>{currentThumb.after}</strong>
-              <small>PRIME EDIT</small>
-            </div>
-
-            <span className="compare-label left">
-              AFTER
-            </span>
-
-            <span className="compare-label right">
-              BEFORE
-            </span>
-
-            <div className="compare-line" />
-
-            <input
-              aria-label="Compare before and after"
-              type="range"
-              min="0"
-              max="100"
-              value={compare}
-              onChange={(event) =>
-                setCompare(Number(event.target.value))
-              }
-            />
-          </div>
-        )}
+          {visibleThumbs.length === 0 && (
+            <p className="section-sub">
+              No {thumbFormat === 'long' ? 'Long Form' : 'Short Form'} thumbnails found.
+            </p>
+          )}
+          
 
         {currentThumb && (
           <div className="thumb-controls">
@@ -2212,7 +2211,7 @@ function App() {
                 {currentThumb.niche.toUpperCase()}
               </span>
 
-              <h3>{currentThumb.after}</h3>
+              <h3>{currentThumb.niche}</h3>
             </div>
 
             <div className="thumb-nav">
@@ -2255,7 +2254,7 @@ function App() {
                 setCompare(50)
               }}
             >
-              <span>{thumb.after}</span>
+              <span>{thumb.niche}</span>
             </button>
           ))}
         </div>
@@ -2341,6 +2340,7 @@ function App() {
         plans={livePricing}
         openCalculator={openCalculator}
         openBooking={openBooking}
+        currencyData={currencyData}
       />
 
       {/* ABOUT TEASER */}
@@ -2412,9 +2412,10 @@ function App() {
         onClose={() => setCalculatorOpen(false)}
         onBookCall={openBooking}
         settings={calculatorSettings}
+        currencyData={currencyData} 
       />
     </div>
   )
 }
 
-export default App
+export default App                                             

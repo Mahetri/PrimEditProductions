@@ -164,6 +164,167 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+
+// ========================================
+// AUTOMATIC COUNTRY & CURRENCY
+// ========================================
+
+const CURRENCY_CACHE_TIME = 6 * 60 * 60 * 1000;
+
+let exchangeRateCache = {
+  rates: null,
+  updatedAt: 0,
+};
+
+const countryCache = new Map();
+
+function isPublicIp(ip) {
+  if (!ip) return false;
+
+  const cleanIp = ip.replace(/^::ffff:/, '');
+
+  return (
+    cleanIp !== '127.0.0.1' &&
+    cleanIp !== '::1' &&
+    !cleanIp.startsWith('192.168.') &&
+    !cleanIp.startsWith('10.') &&
+    !cleanIp.startsWith('172.')
+  );
+}
+
+async function getVisitorCountry(ip) {
+  if (!isPublicIp(ip)) {
+    return {
+      country: 'IN',
+      currency: 'INR',
+    };
+  }
+
+  const cached = countryCache.get(ip);
+
+  if (
+    cached &&
+    Date.now() - cached.updatedAt < CURRENCY_CACHE_TIME
+  ) {
+    return cached.data;
+  }
+
+  try {
+    const response = await fetch(
+      `https://ipapi.co/${encodeURIComponent(ip)}/json/`,
+      { signal: AbortSignal.timeout(10000) }
+    );
+
+    const responseText = await response.text();
+
+    console.log('IPAPI STATUS:', response.status);
+    console.log('IPAPI RESPONSE:', responseText);
+
+    if (!response.ok) {
+      throw new Error(`IPAPI HTTP ${response.status}`);
+    }
+
+    const data = JSON.parse(responseText);
+
+    if (data.error || !data.country_code || !data.currency) {
+      throw new Error(
+        data.reason || data.error || 'Invalid country information'
+      );
+    }
+
+    const result = {
+      country: data.country_code,
+      currency: data.currency.toUpperCase(),
+    };
+
+    countryCache.set(ip, {
+      data: result,
+      updatedAt: Date.now(),
+    });
+
+    return result;
+
+  } catch (error) {
+    console.warn('COUNTRY DETECTION ERROR:', error);
+
+    return {
+      country: 'IN',
+      currency: 'INR',
+    };
+  }
+}
+
+async function getLiveExchangeRates() {
+  const cacheIsValid =
+    exchangeRateCache.rates &&
+    Date.now() - exchangeRateCache.updatedAt < CURRENCY_CACHE_TIME;
+
+  if (cacheIsValid) {
+    return exchangeRateCache.rates;
+  }
+
+  const response = await fetch(
+    'https://open.er-api.com/v6/latest/INR',
+    { signal: AbortSignal.timeout(8000) }
+  );
+
+  if (!response.ok) {
+    throw new Error('Exchange rate service unavailable');
+  }
+
+  const data = await response.json();
+
+  if (data.result !== 'success' || !data.rates) {
+    throw new Error('Invalid exchange rate response');
+  }
+
+  exchangeRateCache = {
+    rates: data.rates,
+    updatedAt: Date.now(),
+  };
+
+  return data.rates;
+}
+
+app.get('/api/public/currency', async (req, res) => {
+  try {
+    const ip =
+      req.headers['x-forwarded-for']
+        ?.split(',')[0]
+        ?.trim() || req.ip;
+
+    console.log('Visitor IP:', ip);
+
+    const visitor = await getVisitorCountry(ip);
+    const rates = await getLiveExchangeRates();
+
+    let currency = visitor.currency;
+
+    if (!rates[currency]) {
+      currency = 'USD';
+    }
+
+    res.json({
+      success: true,
+      country: visitor.country,
+      currency,
+      baseCurrency: 'INR',
+      rate: rates[currency],
+      rates,
+      updatedAt: new Date(exchangeRateCache.updatedAt).toISOString(),
+    });
+
+  } catch (error) {
+    console.error('CURRENCY API ERROR:', error);
+
+    res.status(503).json({
+      success: false,
+      message: 'Currency information is temporarily unavailable.',
+    });
+  }
+});
+
+
 // ========================================
 // ADMIN LOGIN
 // ========================================
