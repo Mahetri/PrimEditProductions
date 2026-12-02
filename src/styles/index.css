@@ -435,8 +435,8 @@ footer p {
     padding: 75px 6%;
   }
 
-  footer {
+  /* footer {
     align-items: flex-start;
     flex-direction: column;
-  }
+  } */
 }
