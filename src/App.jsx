@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useRef } from 'react'
 import Admin from './Admin'
 import './App.css'
+import { createPortal } from 'react-dom'
 
 const API = 'http://localhost:5000'
 
@@ -1065,6 +1066,34 @@ function CalculatorModal({
 ========================= */
 
 function Header({ theme, toggleTheme, navigate, openBooking }) {
+  const [activeNav, setActiveNav] = useState(() => {
+    if (window.location.pathname === '/work') return 'work'
+    if (window.location.pathname === '/about') return 'about'
+    return ''
+  })
+ 
+  const [showScrollTop, setShowScrollTop] = useState(false)
+
+useEffect(() => {
+  const handleScroll = () => {
+    setShowScrollTop(window.scrollY > 300)
+  }
+
+  handleScroll()
+
+  window.addEventListener('scroll', handleScroll)
+
+  return () => {
+    window.removeEventListener('scroll', handleScroll)
+  }
+}, [])
+
+function scrollToTop() {
+  window.scrollTo({
+    top: 0,
+    behavior: 'smooth',
+  })
+}
   function goToSection(section) {
     navigate('/')
 
@@ -1076,7 +1105,7 @@ function Header({ theme, toggleTheme, navigate, openBooking }) {
   }
 
   return (
-    <div className="wrap">
+    <div className="wrap fixed-header">
       <header className="header">
         <a
           className="brand"
@@ -1090,82 +1119,138 @@ function Header({ theme, toggleTheme, navigate, openBooking }) {
           Prime Productions
         </a>
 
-        <nav>
-          <a
-            href="/work"
-            onClick={(event) => {
-              event.preventDefault()
-              navigate('/work')
-            }}
-          >
-            Work
-          </a>
+        <nav className="glass-navbar">
 
-          <a
-            href="/#thumbs"
-            onClick={(event) => {
-              event.preventDefault()
-              goToSection('thumbs')
-            }}
-          >
-            Thumbnails
-          </a>
+    <a
+      href="/work"
+      className={activeNav === 'work' ? 'active' : ''}
+      onClick={(event) => {
+        event.preventDefault()
+        setActiveNav('work')
+        navigate('/work')
+      }}
+    >
+      Work
+    </a>
 
-          <a
-            href="/#niches"
-            onClick={(event) => {
-              event.preventDefault()
-              goToSection('niches')
-            }}
-          >
-            Niches
-          </a>
+    <a
+      href="/#thumbs"
+      className={activeNav === 'thumbs' ? 'active' : ''}
+      onClick={(event) => {
+        event.preventDefault()
+        setActiveNav('thumbs')
+        goToSection('thumbs')
+      }}
+    >
+      Thumbnails
+    </a>
 
-          <a
-            href="/#services"
-            onClick={(event) => {
-              event.preventDefault()
-              goToSection('services')
-            }}
-          >
-            What we do
-          </a>
+    <a
+      href="/#niches"
+      className={activeNav === 'niches' ? 'active' : ''}
+      onClick={(event) => {
+        event.preventDefault()
+        setActiveNav('niches')
+        goToSection('niches')
+      }}
+    >
+      Niches
+    </a>
 
-          <a
-            href="/#pricing"
-            onClick={(event) => {
-              event.preventDefault()
-              goToSection('pricing')
-            }}
-          >
-            Pricing
-          </a>
+    <a
+      href="/#services"
+      className={activeNav === 'services' ? 'active' : ''}
+      onClick={(event) => {
+        event.preventDefault()
+        setActiveNav('services')
+        goToSection('services')
+      }}
+    >
+      What we do
+    </a>
 
-          <a
-            href="/about"
-            onClick={(event) => {
-              event.preventDefault()
-              navigate('/about')
-            }}
-          >
-            About
-          </a>
-        </nav>
+    <a
+      href="/#pricing"
+      className={activeNav === 'pricing' ? 'active' : ''}
+      onClick={(event) => {
+        event.preventDefault()
+        setActiveNav('pricing')
+        goToSection('pricing')
+      }}
+    >
+      Pricing
+    </a>
+
+    <a
+      href="/about"
+      className={activeNav === 'about' ? 'active' : ''}
+      onClick={(event) => {
+        event.preventDefault()
+        setActiveNav('about')
+        navigate('/about')
+      }}
+    >
+      About
+    </a>
+
+  </nav>
 
         <div className="header-actions">
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={toggleTheme}
-          >
-            <span className="theme-icon">
-              {theme === 'dark' ? '☀' : '☾'}
-            </span>
-
-            <span className="theme-label">
-              {theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-            </span>
-          </button>
+          {showScrollTop && createPortal(
+  <button
+    type="button"
+    className={`scroll-top-btn ${theme}`}
+    onClick={scrollToTop}
+    title="Back to Top"
+    aria-label="Scroll to Top"
+  >
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 19V5" />
+      <path d="m5 12 7-7 7 7" />
+    </svg>
+  </button>,
+  document.body
+)}
+        <button
+  type="button"
+  className="nav-theme-btn"
+  onClick={toggleTheme}
+  title={theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+  aria-label={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+>
+  <svg
+    width="21"
+    height="21"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.8"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    {theme === 'dark' ? (
+      <>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2 M12 20v2 M2 12h2 M20 12h2" />
+        <path d="m4.93 4.93 1.42 1.42" />
+        <path d="m17.65 17.65 1.42 1.42" />
+        <path d="m6.35 17.65-1.42 1.42" />
+        <path d="m19.07 4.93-1.42 1.42" />
+      </>
+    ) : (
+      <path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z" />
+    )}
+  </svg>
+</button>
 
           <button
             type="button"
@@ -2215,17 +2300,16 @@ useEffect(() => {
   }, [])
 
   function toggleTheme() {
-    const nextTheme = theme === 'dark' ? 'light' : 'dark'
+  const nextTheme = theme === 'dark' ? 'light' : 'dark'
 
-    setTheme(nextTheme)
+  setTheme(nextTheme)
 
-    try {
-      localStorage.setItem('prime-theme', nextTheme)
-    } catch {
-      console.warn('Theme preference could not be saved.')
-    }
+  try {
+    localStorage.setItem('prime-theme', nextTheme)
+  } catch {
+    console.warn('Theme preference could not be saved.')
   }
-
+}
   useEffect(() => {
     document.documentElement.style.colorScheme = theme
   }, [theme])
@@ -2502,7 +2586,7 @@ useEffect(() => {
 {/* DYNAMIC NICHE CARDS */}
 
 <section
-  className="wrap niche-cards"
+  className="wrap niche-cards prime-niches-glass"
   id="niches"
 >
 

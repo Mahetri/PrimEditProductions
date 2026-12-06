@@ -1903,11 +1903,6 @@ footer p {
     gap: 5px;
   }
 
-  .theme-toggle {
-    gap: 4px;
-    padding: 8px;
-  }
-
   .btn-ghost {
     padding: 9px 11px;
     font-size: 10px;
@@ -5804,4 +5799,923 @@ footer p {
   );
 
   border: 1.5px solid rgba(168, 85, 247, 0.40);
+}
+/* =========================================
+   NICHES - PREMIUM OUTER GLASS CONTAINER
+========================================= */
+
+.prime-niches-glass {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  overflow: hidden;
+
+  width: calc(100% - 64px);
+  max-width: 1800px;
+  margin: 65px auto;
+  padding: 50px 4%;
+
+  border-radius: 40px;
+  border: 1.5px solid rgba(192, 132, 252, 0.55);
+
+  background: linear-gradient(
+    135deg,
+    #251a35 0%,
+    #2e203d 50%,
+    #251831 100%
+  );
+
+  box-shadow:
+    inset 0 0 45px rgba(168, 85, 247, 0.08),
+    0 0 25px rgba(168, 85, 247, 0.08);
+}
+
+
+/* OUTER DOTTED TEXTURE */
+
+.prime-niches-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background-image: radial-gradient(
+    rgba(220, 195, 255, 0.25) 1px,
+    transparent 1px
+  );
+
+  background-size: 18px 18px;
+
+  mask-image: linear-gradient(
+    90deg,
+    black 0%,
+    transparent 25%,
+    transparent 75%,
+    black 100%
+  );
+}
+
+
+/* REMOVE EXTRA MIDDLE GLOW */
+
+.prime-niches-glass::after {
+  content: none;
+}
+
+
+/* =========================================
+   DARK MODE - NICHE CARDS
+========================================= */
+
+.prime-niches-glass .niche-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  border: 1px solid rgba(202, 140, 255, 0.45);
+
+  background: linear-gradient(
+    145deg,
+    #352641 0%,
+    #251b32 45%,
+    #2b1e38 75%,
+    #382647 100%
+  );
+
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+
+  box-shadow:
+    inset 0 1px 3px rgba(255, 255, 255, 0.15),
+    inset 0 0 20px rgba(192, 132, 252, 0.10),
+    0 8px 25px rgba(0, 0, 0, 0.15);
+
+  transition:
+    transform 0.35s ease,
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+
+/* TOP CENTER GLOW */
+
+.prime-niches-glass .niche-card::before {
+  content: "";
+  position: absolute;
+
+  top: 0;
+  bottom: auto;
+  left: 25%;
+
+  width: 50%;
+  height: 2px;
+
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #c084fc 25%,
+    #ffffff 50%,
+    #c084fc 75%,
+    transparent 100%
+  );
+
+  box-shadow:
+    0 0 10px 2px rgba(192, 132, 252, 0.65);
+
+  pointer-events: none;
+  z-index: 2;
+}
+
+
+/* BOTTOM CENTER GLOW */
+
+.prime-niches-glass .niche-card::after {
+  content: "";
+  position: absolute;
+
+  top: auto;
+  bottom: 0;
+  left: 25%;
+
+  width: 50%;
+  height: 2px;
+
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #c084fc 25%,
+    #ffffff 50%,
+    #c084fc 75%,
+    transparent 100%
+  );
+
+  box-shadow:
+    0 0 12px 3px rgba(192, 132, 252, 0.55);
+
+  pointer-events: none;
+  z-index: 2;
+}
+
+
+/* DARK MODE TEXT */
+
+.prime-niches-glass .niche-card h3 {
+  color: #ffffff;
+}
+
+.prime-niches-glass .niche-card p {
+  color: #e5dce9;
+}
+
+
+/* DARK MODE HOVER */
+
+.prime-niches-glass .niche-card:hover {
+  transform: translateY(-8px);
+
+  border-color: rgba(216, 162, 255, 0.85);
+
+  box-shadow:
+    inset 0 0 20px rgba(192, 132, 252, 0.12),
+    0 12px 25px rgba(168, 85, 247, 0.18);
+}
+/* =========================================
+   NICHES - LIGHT MODE OUTER GLASS
+========================================= */
+
+.site-shell[data-theme="light"] .prime-niches-glass {
+
+  background: linear-gradient(
+    135deg,
+    #e3d2f5 0%,
+    #ede0fa 35%,
+    #e5d4f7 65%,
+    #dac4f0 100%
+  );
+
+  border: 1.5px solid rgba(168, 85, 247, 0.40);
+
+  box-shadow:
+    inset 0 1px 5px rgba(255, 255, 255, 0.95),
+    inset 0 0 30px rgba(168, 85, 247, 0.05),
+    0 12px 35px rgba(126, 34, 206, 0.08);
+}
+
+
+/* LIGHT MODE DOTTED TEXTURE */
+
+.site-shell[data-theme="light"]
+.prime-niches-glass::before {
+
+  background-image: radial-gradient(
+    rgba(147, 51, 234, 0.20) 1px,
+    transparent 1px
+  );
+
+  background-size: 18px 18px;
+}
+
+
+/* NO EXTRA CENTER GLOW */
+
+.site-shell[data-theme="light"]
+.prime-niches-glass::after {
+  content: none;
+}
+
+
+/* =========================================
+   LIGHT MODE - NICHE CARDS
+========================================= */
+
+.site-shell[data-theme="light"]
+.prime-niches-glass .niche-card {
+
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(250, 241, 255, 0.85) 30%,
+    rgba(229, 204, 250, 0.65) 70%,
+    rgba(248, 238, 255, 0.85) 100%
+  );
+
+  border: 1.5px solid rgba(255, 255, 255, 0.95);
+
+  backdrop-filter: blur(25px) saturate(150%);
+  -webkit-backdrop-filter: blur(25px) saturate(150%);
+
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 10px rgba(168, 85, 247, 0.10),
+    0 0 0 1px rgba(168, 85, 247, 0.20),
+    0 12px 28px rgba(126, 34, 206, 0.12);
+}
+
+
+/* LIGHT MODE - TOP CENTER REFLECTION */
+
+.site-shell[data-theme="light"]
+.prime-niches-glass .niche-card::before {
+
+  top: 0;
+  bottom: auto;
+  left: 25%;
+
+  width: 50%;
+  height: 2px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #e9d5ff,
+    #ffffff,
+    #e9d5ff,
+    transparent
+  );
+
+  box-shadow:
+    0 0 10px 2px rgba(255, 255, 255, 0.85);
+}
+
+
+/* LIGHT MODE - BOTTOM CENTER REFLECTION */
+
+.site-shell[data-theme="light"]
+.prime-niches-glass .niche-card::after {
+
+  top: auto;
+  bottom: 0;
+  left: 25%;
+
+  width: 50%;
+  height: 2px;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #c084fc,
+    #ffffff,
+    #c084fc,
+    transparent
+  );
+
+  box-shadow:
+    0 0 12px 2px rgba(168, 85, 247, 0.35);
+}
+
+
+/* LIGHT MODE TEXT */
+
+.site-shell[data-theme="light"]
+.prime-niches-glass .niche-card h3 {
+  color: #1b102b;
+  opacity: 1;
+}
+
+.site-shell[data-theme="light"]
+.prime-niches-glass .niche-card p {
+  color: #594b68;
+  opacity: 1;
+}
+
+
+/* LIGHT MODE HOVER */
+
+.site-shell[data-theme="light"]
+.prime-niches-glass .niche-card:hover {
+
+  transform: translateY(-8px);
+
+  border-color: #ffffff;
+
+  box-shadow:
+    inset 0 2px 8px rgba(255, 255, 255, 1),
+    0 0 0 1px rgba(168, 85, 247, 0.40),
+    0 15px 30px rgba(126, 34, 206, 0.15);
+}
+/* =========================================
+   NICHES GLASS - RESPONSIVE
+========================================= */
+
+@media (max-width: 1100px) {
+
+  .prime-niches-glass {
+    padding: 40px 30px;
+  }
+
+}
+
+
+@media (max-width: 600px) {
+
+  .prime-niches-glass {
+    width: calc(100% - 30px);
+    margin: 40px auto;
+    padding: 35px 18px;
+    border-radius: 25px;
+  }
+
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+
+  .prime-niches-glass .niche-card {
+    transition: none;
+  }
+
+  .prime-niches-glass .niche-card:hover,
+  .site-shell[data-theme="light"]
+  .prime-niches-glass .niche-card:hover {
+    transform: none;
+  }
+
+}
+
+/* =========================================
+   FLOATING SCROLL TO TOP BUTTON
+========================================= */
+
+.scroll-top-btn {
+  position: fixed !important;
+  bottom: 89px !important;
+  right: 25px !important;
+  z-index: 99999 !important;
+
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  margin: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  border: 1px solid #A855F7;
+
+  background: #171020;
+  color: #A855F7;
+
+  cursor: pointer;
+  pointer-events: auto !important;
+  touch-action: manipulation;
+
+  box-shadow: 0 4px 20px #A855F740;
+
+  animation: scrollTopAppear 0.3s ease;
+
+  transition: background 0.3s ease,
+              transform 0.3s ease,
+              box-shadow 0.3s ease;
+}
+
+/* DARK MODE */
+
+.scroll-top-btn.dark {
+  background: #171020;
+  color: #A855F7;
+  border-color: #A855F7;
+}
+
+/* LIGHT MODE */
+
+.scroll-top-btn.light {
+  background: #FFFFFF;
+  color: #9333EA;
+  border-color: #9333EA;
+}
+
+/* ARROW ICON */
+
+.scroll-top-btn svg {
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
+/* HOVER EFFECT */
+
+.scroll-top-btn:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 4px 25px #A855F766;
+}
+
+/* CLICK EFFECT */
+
+.scroll-top-btn:active {
+  transform: scale(0.92);
+}
+
+/* APPEAR ANIMATION */
+
+@keyframes scrollTopAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+
+  .scroll-top-btn {
+    bottom: 76px !important;
+    right: 18px !important;
+
+    width: 46px;
+    height: 46px;
+  }
+
+  .scroll-top-btn svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+/* SMALL SCROLL TO TOP BUTTON */
+
+.scroll-top-btn {
+  width: 40px !important;
+  height: 40px !important;
+  right: 25px !important;
+  bottom: 25px !important;
+}
+
+.scroll-top-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+}
+
+@media (max-width: 768px) {
+  .scroll-top-btn {
+    width: 36px !important;
+    height: 36px !important;
+    right: 18px !important;
+    bottom: 18px !important;
+  }
+
+  .scroll-top-btn svg {
+    width: 17px !important;
+    height: 17px !important;
+  }
+}
+/* =========================================
+   PREMIUM GLASS NAVBAR
+========================================= */
+
+.header .glass-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+
+  padding: 5px;
+  width: fit-content;
+
+  border: 1px solid rgba(168, 85, 247, 0.25);
+  border-radius: 100px;
+
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.055),
+    rgba(255, 255, 255, 0.015)
+  );
+
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 4px 20px rgba(0, 0, 0, 0.12);
+}
+
+
+/* NAVIGATION LINKS */
+
+.header .glass-navbar a {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 11px 18px;
+  border-radius: 100px;
+
+  color: #D8D4E3;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+
+  background: transparent;
+
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+
+/* REMOVE OLD UNDERLINE ANIMATION */
+
+.header .glass-navbar a::after {
+  display: none !important;
+}
+
+
+/* HOVER EFFECT */
+
+.header .glass-navbar a:hover {
+  color: #FFFFFF;
+  background: rgba(168, 85, 247, 0.13);
+}
+
+
+/* ACTIVE MENU GLASS EFFECT */
+
+.header .glass-navbar a.active {
+  color: #FFFFFF;
+
+  background: linear-gradient(
+    135deg,
+    rgba(168, 85, 247, 0.38),
+    rgba(147, 51, 234, 0.18)
+  );
+
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.18),
+    0 2px 12px rgba(168, 85, 247, 0.15);
+
+  font-weight: 600;
+}
+
+
+/* =========================================
+   HEADER ACTIONS
+========================================= */
+
+.header .header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+
+/* LIGHT / DARK MODE BUTTON */
+
+.nav-theme-btn {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+  border: 1px solid rgba(168, 85, 247, 0.25);
+
+  background: rgba(255, 255, 255, 0.035);
+  color: var(--purple);
+
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+
+  position: relative;
+  z-index: 2;
+
+  transition: all 0.3s ease;
+}
+
+.nav-theme-btn svg {
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  transition: transform 0.4s ease;
+}
+
+.nav-theme-btn:hover {
+  background: rgba(168, 85, 247, 0.12);
+  border-color: var(--purple);
+  box-shadow: 0 0 15px rgba(168, 85, 247, 0.2);
+}
+
+.nav-theme-btn:hover svg {
+  transform: rotate(25deg);
+}
+
+
+/* =========================================
+   BOOK A CALL BUTTON
+========================================= */
+
+.header .btn-ghost {
+  padding: 12px 22px;
+  border-radius: 100px;
+
+  border: 1px solid var(--purple);
+  color: var(--purple);
+
+  background: rgba(168, 85, 247, 0.025);
+
+  white-space: nowrap;
+  transition: all 0.3s ease;
+}
+
+.header .btn-ghost:hover {
+  background: var(--purple);
+  color: #FFFFFF;
+  box-shadow: 0 0 25px rgba(168, 85, 247, 0.35);
+}
+
+/* =========================================
+   SCROLL TO TOP BUTTON POSITION
+========================================= */
+
+.scroll-top-btn {
+  bottom: 25px !important;
+  right: 25px !important;
+}
+
+
+/* =========================================
+   RESPONSIVE NAVBAR
+========================================= */
+
+@media (max-width: 1100px) {
+  .header .glass-navbar {
+    gap: 2px;
+  }
+
+  .header .glass-navbar a {
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .header {
+    flex-wrap: wrap;
+  }
+
+  .header .glass-navbar {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .header .glass-navbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .header .glass-navbar a {
+    padding: 9px 12px;
+    flex-shrink: 0;
+  }
+
+  .nav-theme-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .nav-theme-btn svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .header .header-actions {
+    gap: 8px;
+  }
+
+  .header .btn-ghost {
+    padding: 10px 15px;
+    font-size: 11px;
+  }
+
+  .scroll-top-btn {
+    bottom: 18px !important;
+    right: 18px !important;
+  }
+}
+/* =========================================
+   FIXED TRANSPARENT HEADER
+========================================= */
+
+.fixed-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  max-width: none;
+  z-index: 999;
+
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+
+  border: none !important;
+  box-shadow: none !important;
+
+  pointer-events: none;
+}
+
+.fixed-header .header {
+  max-width: 1312px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+/* HEADER SPACE */
+
+.site-shell {
+  padding-top: 100px;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+  .site-shell {
+    padding-top: 140px;
+  }
+
+  .fixed-header {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+}
+/* =========================================
+   FINAL OVAL GLASS NAVBAR
+========================================= */
+
+.fixed-header .brand,
+.fixed-header .glass-navbar,
+.fixed-header .header-actions {
+  pointer-events: auto;
+}
+
+.fixed-header nav.glass-navbar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: fit-content;
+  gap: 4px;
+  padding: 6px;
+
+  border-radius: 100px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+
+  background: linear-gradient(
+    180deg,
+    rgba(65, 49, 85, 0.75),
+    rgba(20, 15, 30, 0.85)
+  );
+
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.12),
+    0 5px 20px rgba(0, 0, 0, 0.15);
+}
+
+
+/* NAVIGATION LINKS */
+
+.fixed-header nav.glass-navbar a {
+  padding: 11px 18px;
+  border-radius: 100px;
+
+  color: #E5DDEC;
+  font-size: 13px;
+  font-weight: 500;
+
+  white-space: nowrap;
+  transition: all 0.3s ease;
+}
+
+
+/* HOVER AND ACTIVE EFFECT */
+
+.fixed-header nav.glass-navbar a:hover,
+.fixed-header nav.glass-navbar a.active {
+  background: linear-gradient(
+    135deg,
+    rgba(168, 85, 247, 0.65),
+    rgba(147, 51, 234, 0.35)
+  );
+
+  color: #FFFFFF;
+
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.15),
+    0 3px 12px rgba(168, 85, 247, 0.15);
+}
+
+
+/* REMOVE UNDERLINE */
+
+.fixed-header nav.glass-navbar a::after {
+  display: none !important;
+}
+
+
+/* LIGHT MODE */
+
+.site-shell[data-theme="light"]
+.fixed-header nav.glass-navbar {
+  background: rgba(255, 255, 255, 0.75);
+  border-color: rgba(133, 37, 206, 0.20);
+}
+
+.site-shell[data-theme="light"]
+.fixed-header nav.glass-navbar a {
+  color: #554663;
+}
+
+.site-shell[data-theme="light"]
+.fixed-header nav.glass-navbar a:hover,
+.site-shell[data-theme="light"]
+.fixed-header nav.glass-navbar a.active {
+  background: rgba(133, 37, 206, 0.15);
+  color: #8525CE;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+  .fixed-header nav.glass-navbar a {
+    padding: 9px 12px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 768px) {
+  .fixed-header nav.glass-navbar {
+    width: 100%;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .fixed-header nav.glass-navbar a {
+    flex-shrink: 0;
+  }
 }
