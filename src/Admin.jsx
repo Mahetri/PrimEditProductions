@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './Admin.css'
 
@@ -100,6 +99,8 @@ const SECTIONS = {
 
 const MENU = [
   { id: 'dashboard', label: 'Dashboard', icon: '▦' },
+  { id: 'showreel', label: 'Hero Showreel', icon: '▶' },
+  { id: 'niches', label: 'Niches', icon: '◇' },
   { id: 'projects', label: 'Selected Work', icon: '▣' },
   { id: 'thumbnails', label: 'Thumbnails', icon: '▧' },
   { id: 'services', label: 'Services', icon: '✳' },
@@ -204,6 +205,909 @@ function mediaUrl(url) {
 function isVideoUrl(url) {
   return /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i.test(url || '')
 }
+
+function HeroShowreel({ request, setError, setNotice }) {
+
+  const [url, setUrl] = useState('')
+  const [busy, setBusy] = useState(true)
+  const [ready, setReady] = useState(false)
+
+
+  // FETCH EXISTING SHOWREEL
+
+  useEffect(() => {
+
+    let active = true
+
+    request('/api/admin/site-content/hero_showreel')
+
+      .then(result => {
+
+        if (!active) return
+
+        const raw = result.data?.content
+
+        const content =
+          typeof raw === 'string'
+            ? JSON.parse(raw)
+            : raw
+
+        setUrl(content?.video_url || '')
+        setReady(true)
+
+      })
+
+      .catch(err => {
+
+        if (!active) return
+
+        if (err.message === 'Site content not found') {
+          setReady(true)
+        } else {
+          setError(err.message)
+        }
+
+      })
+
+      .finally(() => {
+        if (active) setBusy(false)
+      })
+
+    return () => {
+      active = false
+    }
+
+  }, [request, setError])
+
+
+
+  // UPLOAD SHOWREEL VIDEO
+
+  async function upload(file) {
+
+    if (!file) return
+
+    const allowedTypes = [
+      'video/mp4',
+      'video/webm'
+    ]
+
+    if (
+      !allowedTypes.includes(file.type) ||
+      file.size > 500 * 1024 * 1024
+    ) {
+
+      setError(
+        'Choose an MP4 or WebM video up to 500 MB.'
+      )
+
+      return
+    }
+
+    setBusy(true)
+    setError('')
+    setNotice('')
+
+    try {
+
+      const body = new FormData()
+
+      body.append('file', file)
+
+      const result = await request(
+        '/api/admin/upload',
+        {
+          method: 'POST',
+          body
+        }
+      )
+
+      if (!result.url) {
+        throw new Error(
+          'Upload did not return a URL.'
+        )
+      }
+
+      setUrl(result.url)
+
+      setNotice(
+        'Video uploaded. Click Save Changes to publish it.'
+      )
+
+    } catch (err) {
+
+      setError(err.message)
+
+    } finally {
+
+      setBusy(false)
+
+    }
+
+  }
+
+
+
+  // SAVE SHOWREEL IN DATABASE
+
+async function save() {
+
+  setBusy(true)
+  setError('')
+  setNotice('')
+
+  try {
+
+    const result = await request(
+      '/api/admin/site-content/hero_showreel',
+      {
+        method: 'PUT',
+
+        headers: {
+          'Content-Type': 'application/json'
+        },
+
+        body: JSON.stringify({
+          content: {
+            video_url: url
+          }
+        })
+      }
+    )
+
+    console.log('Showreel save response:', result)
+
+    if (!result.success) {
+      throw new Error(
+        result.message || 'Unable to save showreel'
+      )
+    }
+
+    setNotice('Showreel saved successfully!')
+
+    alert('Showreel saved successfully!')
+
+  } catch (err) {
+
+    console.error('Showreel save error:', err)
+
+    setError(err.message)
+
+    alert('Save failed: ' + err.message)
+
+  } finally {
+
+    setBusy(false)
+
+  }
+
+}
+
+
+
+  // ADMIN PANEL UI
+
+  return (
+
+    <section className="admin-content">
+
+      <div className="admin-section-heading">
+
+        <div>
+
+          <h3>Hero Showreel</h3>
+
+          <p>
+            Upload or replace the homepage video.
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <div className="admin-upload-field hero-admin-upload">
+
+        <label className="admin-upload-btn">
+
+          {busy
+            ? 'Please wait...'
+            : 'Choose showreel video'
+          }
+
+          <input
+            type="file"
+            accept="video/mp4,video/webm"
+            disabled={busy || !ready}
+
+            onChange={e => {
+
+              const file = e.target.files?.[0]
+
+              e.target.value = ''
+
+              upload(file)
+
+            }}
+          />
+
+        </label>
+
+
+        <p>
+          MP4 / WebM · Maximum 500 MB
+        </p>
+
+
+        {/* VIDEO PREVIEW */}
+
+        {url && (
+
+          <video
+            key={url}
+            src={mediaUrl(url)}
+            controls
+            playsInline
+            preload="metadata"
+          />
+
+        )}
+
+
+        {/* ACTION BUTTONS */}
+
+        <div className="hero-admin-actions">
+
+          <button
+  type="button"
+  className="admin-primary-btn"
+  disabled={busy || !ready}
+  onClick={() => save()}
+>
+  {busy ? 'Please wait...' : 'Save Changes'}
+</button>
+
+
+          <button
+            type="button"
+            className="admin-primary-btn"
+            disabled={busy || !ready || !url}
+
+            onClick={() => {
+
+              setUrl('')
+
+              setNotice(
+                'Click Save Changes to remove the showreel.'
+              )
+
+            }}
+          >
+            Remove video
+          </button>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  )
+
+}
+
+
+/* ========================================
+   NICHES MANAGEMENT
+======================================== */
+
+function NichesManager({ request, setError, setNotice }) {
+
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [ready, setReady] = useState(false)
+
+  // LOAD NICHES FROM DATABASE
+
+  useEffect(() => {
+
+    let active = true
+
+    async function loadNiches() {
+
+      try {
+
+        const result = await request(
+          '/api/admin/site-content/niches'
+        )
+
+        const raw = result.data?.content
+
+        const parsed =
+          typeof raw === 'string'
+            ? JSON.parse(raw)
+            : raw
+
+        if (!Array.isArray(parsed)) {
+          throw new Error('Invalid niches data')
+        }
+
+        if (active) {
+          setItems(parsed)
+          setReady(true)
+        }
+
+      } catch (err) {
+
+        if (active) setError(err.message)
+
+      } finally {
+
+        if (active) setLoading(false)
+
+      }
+
+    }
+
+    loadNiches()
+
+    return () => {
+      active = false
+    }
+
+  }, [request, setError])
+
+
+  // ADD NEW NICHE
+
+  function addNiche() {
+
+    setItems(current => [
+
+      ...current,
+
+      {
+        id: Date.now(),
+        name: '',
+        heading: '',
+        description: '',
+        image_url: '',
+        art: 'Talking Heads',
+        sort_order: current.length + 1,
+        is_published: 1
+      }
+
+    ])
+
+  }
+
+
+  // UPDATE NICHE FIELD
+
+  function updateNiche(index, field, value) {
+
+    setItems(current =>
+      current.map((item, i) =>
+        i === index
+          ? { ...item, [field]: value }
+          : item
+      )
+    )
+
+  }
+
+
+  // DELETE NICHE
+
+  function deleteNiche(index) {
+
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this niche?'
+    )
+
+    if (!confirmed) return
+
+    setItems(current =>
+      current.filter((_, i) => i !== index)
+    )
+
+    setNotice(
+      'Niche removed. Click Save Changes to publish.'
+    )
+
+  }
+
+
+  // UPLOAD NICHE IMAGE
+
+  async function uploadImage(index, file) {
+
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+
+      setError('Please select an image file.')
+      return
+
+    }
+
+    setUploading(true)
+    setError('')
+    setNotice('')
+
+    try {
+
+      const body = new FormData()
+
+      body.append('file', file)
+
+      const result = await request(
+        '/api/admin/upload',
+        {
+          method: 'POST',
+          body
+        }
+      )
+
+      if (!result.url) {
+        throw new Error('Image upload failed')
+      }
+
+      updateNiche(
+        index,
+        'image_url',
+        result.url
+      )
+
+      setNotice(
+        'Image uploaded. Click Save Changes.'
+      )
+
+    } catch (err) {
+
+      setError(err.message)
+
+    } finally {
+
+      setUploading(false)
+
+    }
+
+  }
+
+
+  // SAVE ALL NICHES
+
+  async function saveNiches() {
+
+    if (!ready || uploading || saving) return
+
+    setError('')
+    setNotice('')
+
+    const invalid = items.some(item =>
+      !String(item.name || '').trim() ||
+      !String(item.heading || '').trim() ||
+      !String(item.description || '').trim()
+    )
+
+    if (invalid) {
+
+      setError(
+        'Please fill niche name, heading and description.'
+      )
+
+      return
+
+    }
+
+    setSaving(true)
+
+    try {
+
+      const content = items.map((item, index) => ({
+
+        ...item,
+
+        name: item.name.trim(),
+
+        heading: item.heading.trim(),
+
+        description: item.description.trim(),
+
+        sort_order: Number(
+          item.sort_order ?? index + 1
+        ),
+
+        is_published:
+          Number(item.is_published ?? 1) === 1
+            ? 1
+            : 0
+
+      }))
+
+      await request(
+        '/api/admin/site-content/niches',
+        {
+          method: 'PUT',
+
+          body: JSON.stringify({
+            content
+          })
+        }
+      )
+
+      setItems(content)
+
+      setNotice(
+        'Niches saved successfully!'
+      )
+
+    } catch (err) {
+
+      setError(err.message)
+
+    } finally {
+
+      setSaving(false)
+
+    }
+
+  }
+
+
+  if (loading) {
+
+    return (
+      <section className="admin-content">
+        <p>Loading niches...</p>
+      </section>
+    )
+
+  }
+
+
+  if (!ready) {
+
+    return (
+      <section className="admin-content">
+        <p>Unable to load niches. Please refresh.</p>
+      </section>
+    )
+
+  }
+
+
+  const busy = saving || uploading
+
+
+  return (
+
+    <section className="admin-content">
+
+      <div className="admin-section-heading">
+
+        <div>
+
+          <div className="admin-eyebrow">
+            CONTENT MANAGEMENT
+          </div>
+
+          <h3>Niches</h3>
+
+          <p>
+            Manage niche cards displayed on the homepage.
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          className="admin-primary-btn"
+          onClick={addNiche}
+          disabled={busy}
+        >
+          + Add New Niche
+        </button>
+
+      </div>
+
+
+      <div className="admin-niches-grid">
+
+        {items.map((item, index) => (
+
+          <article
+            className="admin-niche-card"
+            key={item.id ?? index}
+          >
+
+            <div className="admin-niche-header">
+
+              <h3>
+                {item.name || 'New Niche'}
+              </h3>
+
+              <button
+                type="button"
+                className="admin-niche-delete"
+                disabled={busy}
+                onClick={() => deleteNiche(index)}
+              >
+                Delete
+              </button>
+
+            </div>
+
+
+            <fieldset
+              disabled={busy}
+              style={{
+                border: 0,
+                padding: 0,
+                margin: 0,
+                minWidth: 0
+              }}
+            >
+
+              {/* NICHE NAME */}
+
+              <div className="admin-form-field">
+
+                <label>Niche Name</label>
+
+                <input
+                  value={item.name || ''}
+                  placeholder="Enter niche name"
+                  onChange={e =>
+                    updateNiche(
+                      index,
+                      'name',
+                      e.target.value
+                    )
+                  }
+                />
+
+              </div>
+
+
+              {/* HEADING */}
+
+              <div className="admin-form-field">
+
+                <label>Heading</label>
+
+                <input
+                  value={item.heading || ''}
+                  placeholder="Enter card heading"
+                  onChange={e =>
+                    updateNiche(
+                      index,
+                      'heading',
+                      e.target.value
+                    )
+                  }
+                />
+
+              </div>
+
+
+              {/* DESCRIPTION */}
+
+              <div className="admin-form-field">
+
+                <label>Description</label>
+
+                <textarea
+                  rows={3}
+                  value={item.description || ''}
+                  placeholder="Enter description"
+                  onChange={e =>
+                    updateNiche(
+                      index,
+                      'description',
+                      e.target.value
+                    )
+                  }
+                />
+
+              </div>
+
+
+              {/* NICHE IMAGE */}
+
+              <div className="admin-form-field">
+
+                <label>Niche Image</label>
+
+                <input
+                  value={item.image_url || ''}
+                  placeholder="Image URL"
+                  onChange={e =>
+                    updateNiche(
+                      index,
+                      'image_url',
+                      e.target.value
+                    )
+                  }
+                />
+
+                <label className="admin-upload-btn">
+
+                  {uploading
+                    ? 'Uploading...'
+                    : 'Upload Image'}
+
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={e => {
+
+                      const file = e.target.files?.[0]
+
+                      e.target.value = ''
+
+                      uploadImage(index, file)
+
+                    }}
+                  />
+
+                </label>
+
+
+                {item.image_url && (
+
+                  <div className="admin-niche-preview">
+
+                    <img
+                      src={mediaUrl(item.image_url)}
+                      alt={item.name}
+                    />
+
+                    <button
+                      type="button"
+                      className="admin-niche-delete"
+                      onClick={() =>
+                        updateNiche(
+                          index,
+                          'image_url',
+                          ''
+                        )
+                      }
+                    >
+                      Remove Image
+                    </button>
+
+                  </div>
+
+                )}
+
+              </div>
+
+
+              {/* DEFAULT ILLUSTRATION */}
+
+              <div className="admin-form-field">
+
+                <label>Default Illustration</label>
+
+                <select
+                  value={
+                    item.art ||
+                    item.name ||
+                    'Talking Heads'
+                  }
+                  onChange={e =>
+                    updateNiche(
+                      index,
+                      'art',
+                      e.target.value
+                    )
+                  }
+                >
+
+                  <option value="Real Estate">
+                    Real Estate
+                  </option>
+
+                  <option value="Gaming">
+                    Gaming
+                  </option>
+
+                  <option value="Talking Heads">
+                    Talking Heads
+                  </option>
+
+                  <option value="Vlogs">
+                    Vlogs
+                  </option>
+
+                </select>
+
+              </div>
+
+
+              {/* DISPLAY ORDER */}
+
+              <div className="admin-form-field">
+
+                <label>Display Order</label>
+
+                <input
+                  type="number"
+                  min="1"
+                  value={item.sort_order ?? index + 1}
+                  onChange={e =>
+                    updateNiche(
+                      index,
+                      'sort_order',
+                      Number(e.target.value)
+                    )
+                  }
+                />
+
+              </div>
+
+
+              {/* PUBLISH STATUS */}
+
+              <label className="admin-niche-publish">
+
+                <input
+                  type="checkbox"
+                  checked={
+                    Number(item.is_published ?? 1) === 1
+                  }
+                  onChange={e =>
+                    updateNiche(
+                      index,
+                      'is_published',
+                      e.target.checked ? 1 : 0
+                    )
+                  }
+                />
+
+                Published on website
+
+              </label>
+
+            </fieldset>
+
+          </article>
+
+        ))}
+
+      </div>
+
+
+      {items.length === 0 && (
+        <p>No niches added yet.</p>
+      )}
+
+
+      <div className="admin-niche-save">
+
+        <button
+          type="button"
+          className="admin-primary-btn"
+          onClick={saveNiches}
+          disabled={busy}
+        >
+          {saving
+            ? 'Saving...'
+            : 'Save Changes'}
+        </button>
+
+      </div>
+
+    </section>
+
+  )
+
+}
+
 
 export default function Admin({ onExit }) {
   const [token, setToken] = useState(
@@ -735,7 +1639,11 @@ export default function Admin({ onExit }) {
                 ? 'Dashboard'
                 : active === 'bookings'
                   ? 'Bookings'
-                  : SECTIONS[active]?.title}
+                : active === 'showreel'
+                  ? 'Hero Showreel'
+                  : active === 'niches'
+                    ? 'Niches'
+                    : SECTIONS[active]?.title}
             </h2>
           </div>
 
@@ -838,7 +1746,9 @@ export default function Admin({ onExit }) {
                   <small>
                     {item.id === 'bookings'
                       ? `${bookings.length} enquiries`
-                      : `${(data[item.id] || []).length} entries`}
+                      : item.id === 'showreel'
+                        ? 'Manage homepage video'
+                        : `${(data[item.id] || []).length} entries`}
                   </small>
 
                   <span className="admin-quick-arrow">↗</span>
@@ -863,6 +1773,24 @@ export default function Admin({ onExit }) {
           </section>
         )}
 
+        {active === 'showreel' && (
+
+  <HeroShowreel
+    request={request}
+    setError={setError}
+    setNotice={setNotice}
+  />
+)}
+
+{active === 'niches' && (
+
+  <NichesManager
+    request={request}
+    setError={setError}
+    setNotice={setNotice}
+  />
+
+)}
         {SECTIONS[active] && (
           <section className="admin-content">
             <div className="admin-section-heading">

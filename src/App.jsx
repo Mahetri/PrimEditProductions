@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import Admin from './Admin'
 import './App.css'
 
@@ -58,12 +58,28 @@ function normalizeProject(row) {
   }
 }
 
+
 function normalizeThumbnail(row) {
+  const rawFormat = String(row.format || '').trim().toLowerCase()
+
+  const format =
+    rawFormat.includes('short') || rawFormat === '9:16'
+      ? 'short'
+      : rawFormat.includes('long') || rawFormat === '16:9'
+        ? 'long'
+        : rawFormat
+
   return {
     ...row,
-    image_url: assetUrl(row.image_url),
+    niche: row.niche || row.category || 'Real Estate',
+    format,
+    title: row.title || row.name || 'Thumbnail',
+    image_url: assetUrl(
+      row.image_url || row.thumbnail_url || row.after_image
+    ),
   }
 }
+
 
 function normalizeService(row) {
   return {
@@ -104,14 +120,46 @@ const projects = [
   { niche: 'Podcast', format: 'long', title: 'Full Podcast Episode', icon: '🎙' },
 ]
 
+
 const thumbnails = [
-  { niche: 'Real Estate', before: 'PROPERTY', after: 'DREAM HOME' },
-  { niche: 'Gaming', before: 'GAMEPLAY', after: 'LEVEL UP' },
-  { niche: 'Talking Heads', before: 'NEW VIDEO', after: 'STOP THIS' },
-  { niche: 'Real Estate', before: 'HOUSE TOUR', after: 'VIEW NOW' },
-  { niche: 'Gaming', before: 'NEXT ROUND', after: 'GAME ON' },
-  { niche: 'Talking Heads', before: 'BUSINESS', after: 'TRUST ME' },
+  {
+    niche: 'Real Estate',
+    format: 'long',
+    title: 'Luxury Property Thumbnail',
+    after: 'DREAM HOME',
+  },
+  {
+    niche: 'Gaming',
+    format: 'long',
+    title: 'Gaming Highlights Thumbnail',
+    after: 'LEVEL UP',
+  },
+  {
+    niche: 'Talking Heads',
+    format: 'long',
+    title: 'Business Video Thumbnail',
+    after: 'STOP THIS',
+  },
+  {
+    niche: 'Real Estate',
+    format: 'short',
+    title: 'Property Reel Thumbnail',
+    after: 'VIEW NOW',
+  },
+  {
+    niche: 'Gaming',
+    format: 'short',
+    title: 'Gaming Reel Thumbnail',
+    after: 'GAME ON',
+  },
+  {
+    niche: 'Talking Heads',
+    format: 'short',
+    title: 'Creator Reel Thumbnail',
+    after: 'TRUST ME',
+  },
 ]
+
 
 const services = [
   {
@@ -1132,6 +1180,342 @@ function Header({ theme, toggleTheme, navigate, openBooking }) {
   )
 }
 
+function PortfolioVideo({ project }) {
+
+  const videoRef = useRef(null)
+
+  const [isPlaying, setIsPlaying] = useState(false)
+  const [isMuted, setIsMuted] = useState(true)
+  const [currentTime, setCurrentTime] = useState(0)
+  const [duration, setDuration] = useState(0)
+
+
+  // PLAY / PAUSE
+
+  async function togglePlay(e) {
+
+    e.stopPropagation()
+
+    const video = videoRef.current
+
+    if (!video) return
+
+    if (video.paused) {
+
+      try {
+        await video.play()
+      } catch (error) {
+        console.error('Video play error:', error)
+      }
+
+    } else {
+
+      video.pause()
+
+    }
+
+  }
+
+
+  // MUTE / UNMUTE
+
+  function toggleMute(e) {
+
+    e.stopPropagation()
+
+    const video = videoRef.current
+
+    if (!video) return
+
+    const nextMuted = !video.muted
+
+    // Mute all other portfolio videos
+
+    document
+      .querySelectorAll('.work-tile video')
+      .forEach((otherVideo) => {
+
+        if (otherVideo !== video) {
+          otherVideo.muted = true
+        }
+
+      })
+
+    video.muted = nextMuted
+    video.volume = 1
+
+    setIsMuted(nextMuted)
+
+  }
+
+  // VIDEO TIME FORMAT
+
+function formatTime(seconds) {
+
+  if (!Number.isFinite(seconds)) return '0:00'
+
+  const minutes = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+
+  return `${minutes}:${String(secs).padStart(2, '0')}`
+
+}
+
+
+// VIDEO TIMELINE SEEK
+
+function handleSeek(e) {
+
+  const video = videoRef.current
+
+  if (!video || !Number.isFinite(video.duration)) return
+
+  const time = Number(e.target.value)
+
+  video.currentTime = time
+
+  setCurrentTime(time)
+
+}
+
+  // FULLSCREEN VIDEO
+
+async function toggleFullscreen(e) {
+  e.stopPropagation()
+
+  const video = videoRef.current
+
+  if (!video) return
+
+  const card = video.closest('.work-tile')
+
+  try {
+
+    if (document.fullscreenElement) {
+
+      await document.exitFullscreen()
+
+    } else if (card?.requestFullscreen) {
+
+      await card.requestFullscreen()
+
+    } else if (video.webkitEnterFullscreen) {
+
+      video.webkitEnterFullscreen()
+
+    }
+
+  } catch (error) {
+
+    console.error('Fullscreen error:', error)
+
+  }
+}
+
+
+  return (
+
+    <>
+
+    <video
+  ref={videoRef}
+  className="tile-media"
+  src={project.media_url}
+  poster={project.thumbnail_url || undefined}
+
+  muted={isMuted}
+  playsInline
+  loop
+  autoPlay
+  preload="metadata"
+
+  disablePictureInPicture
+  disableRemotePlayback
+
+  onContextMenu={(e) => e.preventDefault()}
+
+  onPlay={() => setIsPlaying(true)}
+  onPause={() => setIsPlaying(false)}
+  onEnded={() => setIsPlaying(false)}
+
+  onVolumeChange={(e) => {
+    setIsMuted(e.currentTarget.muted)
+  }}
+
+  onLoadedMetadata={(e) => {
+    setDuration(
+      Number.isFinite(e.currentTarget.duration)
+        ? e.currentTarget.duration
+        : 0
+    )
+  }}
+
+  onDurationChange={(e) => {
+    setDuration(
+      Number.isFinite(e.currentTarget.duration)
+        ? e.currentTarget.duration
+        : 0
+    )
+  }}
+
+  onTimeUpdate={(e) => {
+    setCurrentTime(e.currentTarget.currentTime)
+  }}
+/>
+
+
+      <div className="tile-controls">
+
+        {/* MUTE / UNMUTE BUTTON */}
+
+        <button
+          type="button"
+          className="tile-control-btn"
+          onClick={toggleMute}
+          title={isMuted ? 'Unmute' : 'Mute'}
+          aria-label={isMuted ? 'Unmute video' : 'Mute video'}
+        >
+
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+
+            {isMuted ? (
+
+              <>
+                <line x1="16" y1="9" x2="22" y2="15" />
+                <line x1="22" y1="9" x2="16" y2="15" />
+              </>
+
+            ) : (
+
+              <>
+                <path d="M15 9a4 4 0 0 1 0 6" />
+                <path d="M18 5a10 10 0 0 1 0 14" />
+              </>
+
+            )}
+
+          </svg>
+
+        </button>
+
+
+        {/* PLAY / PAUSE BUTTON */}
+
+        <button
+          type="button"
+          className="tile-control-btn"
+          onClick={togglePlay}
+          title={isPlaying ? 'Pause' : 'Play'}
+          aria-label={isPlaying ? 'Pause video' : 'Play video'}
+        >
+
+          {isPlaying ? (
+
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+
+          ) : (
+
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <polygon points="8 5 20 12 8 19 8 5" />
+            </svg>
+
+          )}
+
+        </button>
+
+        {/* FULLSCREEN BUTTON */}
+
+<button
+  type="button"
+  className="tile-control-btn"
+  onClick={toggleFullscreen}
+  title="Fullscreen"
+  aria-label="Toggle fullscreen"
+>
+  <svg
+    width="19"
+    height="19"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+    <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+    <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
+    <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+  </svg>
+</button>
+
+      </div>
+
+      {/* VIDEO PLAYBACK TIMELINE */}
+
+<div
+  className="tile-timeline"
+  onClick={(e) => e.stopPropagation()}
+>
+
+  <input
+    type="range"
+    className="tile-progress"
+    min="0"
+    max={duration || 0}
+    step="0.01"
+    value={Math.min(currentTime, duration || 0)}
+    onChange={handleSeek}
+    disabled={!duration}
+    aria-label="Video playback position"
+
+    style={{
+      '--progress': `${
+        duration ? (currentTime / duration) * 100 : 0
+      }%`
+    }}
+  />
+
+  <div className="tile-time">
+
+    <span>{formatTime(currentTime)}</span>
+
+    <span>{formatTime(duration)}</span>
+
+  </div>
+
+</div>
+
+    </>
+
+  )
+
+}
+
 /* =========================
    WORK PAGE
 ========================= */
@@ -1143,12 +1527,12 @@ function WorkPage({
   theme,
   toggleTheme,
 }) {
-  const [format, setFormat] = useState('short')
+  const [format, setFormat] = useState('long')
   const [niche, setNiche] = useState('All')
 
-  const categories = format === 'short'
-    ? ['All', 'Real Estate', 'Gaming', 'Talking Heads', 'Clipping']
-    : ['All', 'Real Estate', 'Gaming', 'Talking Heads', 'Vlogs', 'Podcast']
+  const categories = format === 'long'
+    ? ['All', 'Real Estate', 'Gaming', 'Talking Heads', 'Vlogs', 'Podcast']
+    : ['All', 'Real Estate', 'Gaming', 'Talking Heads', 'Clipping']
 
   const visibleProjects = projects.filter(
     (project) =>
@@ -1175,11 +1559,11 @@ function WorkPage({
         </h1>
 
         <p className="section-sub">
-          Explore our short-form and long-form video editing work.
+          Explore our long-form and short-form video editing work.
         </p>
 
         <div className="segmented centered">
-          {['short', 'long'].map((item) => (
+          {['long', 'short'].map((item) => (
             <button
               type="button"
               key={item}
@@ -1189,7 +1573,7 @@ function WorkPage({
                 setNiche('All')
               }}
             >
-              {item === 'short' ? 'Short-form' : 'Long-form'}
+              {item === 'long' ? 'Long-form' : 'Short-form'}
             </button>
           ))}
         </div>
@@ -1207,39 +1591,38 @@ function WorkPage({
           ))}
         </div>
 
-        <div className={`work-grid ${format}`}>
-          {visibleProjects.map((project, index) => (
-            <article
-              className="work-tile"
-              key={`${project.title}-${index}`}
-            >
-              <span className="tile-niche">{project.niche}</span>
+       
+<div className={`work-grid ${format}`}>
+  {visibleProjects.map((project, index) => (
+    <article
+      className="work-tile"
+      key={`${project.title}-${index}`}
+    >
+      <span className="tile-niche">
+        {project.niche}
+      </span>
 
-              {project.media_url && project.media_type === 'video' ? (
-                <video
-                  className="tile-media"
-                  src={project.media_url}
-                  poster={project.thumbnail_url || undefined}
-                  muted
-                  playsInline
-                  loop
-                  autoPlay
-                />
-              ) : project.thumbnail_url || project.media_url ? (
-                <img
-                  className="tile-media"
-                  src={project.thumbnail_url || project.media_url}
-                  alt={project.title}
-                />
-              ) : (
-                <div className="tile-icon">{project.icon}</div>
-              )}
-
-              <span className="tile-title">{project.title}</span>
-              <span className="tile-play">▶</span>
-            </article>
-          ))}
+      {project.media_url && project.media_type === 'video' ? (
+        <PortfolioVideo project={project} />
+      ) : project.thumbnail_url || project.media_url ? (
+        <img
+          className="tile-media"
+          src={project.thumbnail_url || project.media_url}
+          alt={project.title}
+        />
+      ) : (
+        <div className="tile-icon">
+          {project.icon}
         </div>
+      )}
+
+      <span className="tile-title">
+        {project.title}
+      </span>
+    </article>
+  ))}
+</div>
+
 
         {visibleProjects.length === 0 && (
           <p className="section-sub">
@@ -1533,6 +1916,105 @@ function TestimonialsSection({ testimonials = [] }) {
 ========================= */
 
 function App() {
+
+  /* ========================================
+     DYNAMIC NICHES
+  ======================================== */
+
+  const [liveNiches, setLiveNiches] = useState([])
+
+  useEffect(() => {
+
+    let active = true
+
+    async function loadNiches() {
+
+      try {
+
+        const response = await fetch(
+          `${API}/api/public/site-content/niches`,
+          {
+            cache: 'no-store'
+          }
+        )
+
+        if (!response.ok) {
+          throw new Error('Unable to load niches')
+        }
+
+        const result = await response.json()
+
+        const raw = result.data
+
+        const parsed =
+          typeof raw === 'string'
+            ? JSON.parse(raw)
+            : raw
+
+        if (!Array.isArray(parsed)) {
+          throw new Error('Invalid niches data')
+        }
+
+        const publishedNiches = parsed
+
+          .filter(item =>
+            Number(item.is_published ?? 1) === 1
+          )
+
+          .sort((a, b) =>
+            Number(a.sort_order ?? 0) -
+            Number(b.sort_order ?? 0)
+          )
+
+        if (active) {
+
+          setLiveNiches(publishedNiches)
+
+        }
+
+      } catch (error) {
+
+        console.error(
+          'Niches loading error:',
+          error
+        )
+
+      }
+
+    }
+
+    loadNiches()
+
+    return () => {
+      active = false
+    }
+
+  }, [])
+
+  const [showreel, setShowreel] = useState('')
+
+useEffect(() => {
+  let active = true
+
+  fetch(`${API}/api/public/site-content/hero_showreel`, {
+    cache: 'no-store'
+  })
+    .then(res => res.ok ? res.json() : null)
+    .then(result => {
+      if (active && result) {
+        setShowreel(
+          parseJsonField(result.data, {}).video_url || ''
+        )
+      }
+    })
+    .catch(error => {
+      console.warn('Showreel unavailable', error)
+    })
+
+  return () => {
+    active = false
+  }
+}, [])
   const [liveProjects, setLiveProjects] = useState(projects)
   const [liveThumbnails, setLiveThumbnails] = useState(thumbnails)
   const [liveServices, setLiveServices] = useState(services)
@@ -1680,10 +2162,10 @@ useEffect(() => {
   const [bookingOpen, setBookingOpen] = useState(false)
   const [calculatorOpen, setCalculatorOpen] = useState(false)
 
-  const [format, setFormat] = useState('short')
+  const [format, setFormat] = useState('long')
   const [niche, setNiche] = useState('All')
 
-  const [thumbFormat, setThumbFormat] = useState('long')
+  const [thumbFormat, setThumbFormat] = useState('short')
   const [thumbNiche, setThumbNiche] = useState('All')
   const [thumbIndex, setThumbIndex] = useState(0)
   const [compare, setCompare] = useState(50)
@@ -1818,20 +2300,33 @@ useEffect(() => {
     [liveProjects, format, niche]
   )
 
-  const previewProjects = visibleProjects.slice(0, 4)
+  const previewProjects = visibleProjects.slice(
+  0,
+  format === 'short' ? 10 : 9
+)
+  const visibleThumbs = useMemo(() => {
+    const adminMatches = liveThumbnails.filter((thumb) => {
+      const itemFormat = String(thumb.format || '').trim().toLowerCase()
 
-  const visibleThumbs = useMemo(
-    () =>
-      liveThumbnails.filter((thumb) => {
-        const itemFormat = String(thumb.format || '').trim().toLowerCase()
-        
-        return (
-          itemFormat === thumbFormat &&
-          (thumbNiche === 'All' || thumb.niche === thumbNiche)
-        )
-      }),
-    [liveThumbnails, thumbFormat, thumbNiche]
-  )
+      return (
+        itemFormat === thumbFormat &&
+        (thumbNiche === 'All' || thumb.niche === thumbNiche)
+      )
+    })
+
+    if (adminMatches.length > 0) {
+      return adminMatches
+    }
+
+    return thumbnails.filter((thumb) => {
+      const itemFormat = String(thumb.format || '').trim().toLowerCase()
+
+      return (
+        itemFormat === thumbFormat &&
+        (thumbNiche === 'All' || thumb.niche === thumbNiche)
+      )
+    })
+  }, [liveThumbnails, thumbFormat, thumbNiche])
 
   const currentThumb = visibleThumbs[thumbIndex]
 
@@ -1921,95 +2416,172 @@ useEffect(() => {
       />
 
       <main id="top">
-        {/* HERO */}
-        <section className="hero">
-          <div className="hero-eyebrow">
-            <span className="live-dot" />
-            CREATIVE VIDEO PRODUCTION STUDIO
-          </div>
+     {/* HERO */}
 
-          <h1 className="hero-title">
-            <span className="hero-line line-one">
-              MAKE EVERY FRAME <em>HOLD.</em>
-            </span>
+<section className="hero hero-split">
 
-            <span className="hero-line line-two">
-              <span className="hero-white">ATTENTION.</span>{' '}
-              <em>CONVERT.</em>
-            </span>
-          </h1>
+  {/* LEFT SIDE CONTENT */}
 
-          <p className="hero-sub">
-            Creative video editing for real estate,
-            gaming and business brands.
-          </p>
+  <div className="hero-copy">
 
-          <div className="hero-actions">
-            <button
-              type="button"
-              className="btn btn-fill"
-              onClick={openCalculator}
-            >
-              Start a project →
-            </button>
+    <h1 className="hero-title">
 
-            <button
-              type="button"
-              className="btn btn-line"
-              onClick={() => navigate('/work')}
-            >
-              See our work →
-            </button>
-          </div>
+      <span className="hero-line line-one">
+        Edits that <em>HOOK.</em>
+      </span>
 
-          <div className="hero-bottom-note">
-            <span>THINK IT.</span>
-            <span>FRAME IT.</span>
-            <span>MAKE IT MATTER.</span>
-          </div>
-        </section>
-                {/* NICHE CARDS */}
-        <section className="wrap niche-cards" id="niches">
-          {['Real Estate', 'Gaming', 'Talking Heads', 'Vlogs'].map(
-            (item, index) => (
-              <article
-                className="niche-card reveal"
-                key={item}
-                style={{
-                  animationDelay: `${index * 0.12}s`,
-                }}
-              >
-                <span className="tag">
-                  {item.toUpperCase()}
-                </span>
+      <span className="hero-line line-two">
+        Stories that <em>SELL.</em>
+      </span>
 
-                <ProjectArt niche={item} />
+    </h1>
 
-                <div className="card-copy">
-                  <h3>
-                    {item === 'Real Estate'
-                      ? 'Make every property stand out'
-                      : item === 'Gaming'
-                        ? 'Turn gameplay into a story'
-                        : item === 'Vlogs'
-                          ? 'Bring everyday moments to life'
-                          : 'Make your message impossible to skip'}
-                  </h3>
+    <div className="hero-actions">
 
-                  <p>
-                    {item === 'Real Estate'
-                      ? 'Cinematic property videos that bring spaces to life.'
-                      : item === 'Gaming'
-                        ? 'Dynamic edits that keep your gaming community hooked.'
-                        : item === 'Vlogs'
-                          ? 'Engaging lifestyle, travel and daily-life videos with a story worth watching.'
-                          : 'Clean, engaging edits for founders, creators and brands.'}
-                  </p>
-                </div>
-              </article>
-            )
-          )}
-        </section>
+      <button
+        type="button"
+        className="btn btn-fill"
+        onClick={openCalculator}
+      >
+        Start a project →
+      </button>
+
+      <button
+        type="button"
+        className="btn btn-line"
+        onClick={() => navigate('/work')}
+      >
+        See our work →
+      </button>
+
+    </div>
+
+  </div>
+
+
+  {/* RIGHT SIDE SHOWREEL */}
+
+  <div className="hero-showreel">
+
+    <span className="showreel-label">
+      <span className="live-dot" />
+      SHOWREEL
+    </span>
+
+    {showreel ? (
+
+  <video
+  key={showreel}
+  src={assetUrl(showreel)}
+  controls
+  autoPlay
+  muted
+  loop
+  playsInline
+  preload="metadata"
+  controlsList="nodownload noplaybackrate noremoteplayback"
+  disablePictureInPicture
+  disableRemotePlayback
+  onContextMenu={(e) => e.preventDefault()}
+  aria-label="Prime Productions showreel"
+/>
+
+    ) : (
+
+      <div className="showreel-empty">
+        <span>▶</span>
+        <p>Showreel coming soon</p>
+      </div>
+
+    )}
+
+  </div>
+
+</section>
+         
+{/* DYNAMIC NICHE CARDS */}
+
+<section
+  className="wrap niche-cards"
+  id="niches"
+>
+
+  {liveNiches.map((item, index) => (
+
+    <article
+
+      className="niche-card reveal"
+
+      key={item.id ?? index}
+
+      style={{
+        animationDelay: `${index * 0.12}s`
+      }}
+
+    >
+
+      {/* NICHE NAME */}
+
+      <span className="tag">
+
+        {String(item.name || '').toUpperCase()}
+
+      </span>
+
+
+      {/* IMAGE OR DEFAULT ILLUSTRATION */}
+
+      {item.image_url ? (
+
+        <div className="project-art niche-image-wrapper">
+
+          <img
+
+            className="niche-uploaded-image"
+
+            src={assetUrl(item.image_url)}
+
+            alt={item.name}
+
+            loading="lazy"
+
+          />
+
+        </div>
+
+      ) : (
+
+        <ProjectArt
+          niche={item.art || item.name || 'Talking Heads'}
+        />
+
+      )}
+
+
+      {/* HEADING AND DESCRIPTION */}
+
+      <div className="card-copy">
+
+        <h3>
+
+          {item.heading}
+
+        </h3>
+
+        <p>
+
+          {item.description}
+
+        </p>
+
+      </div>
+
+    </article>
+
+  ))}
+
+</section>
+     
 
         <div className="trust-row">
           <span>Creative storytelling</span>
@@ -2049,7 +2621,7 @@ useEffect(() => {
           <h2>Selected Work</h2>
 
           <div className="segmented">
-            {['short', 'long'].map((item) => (
+            {['long', 'short'].map((item) => (
               <button
                 type="button"
                 key={item}
@@ -2078,44 +2650,38 @@ useEffect(() => {
           ))}
         </div>
 
-        <div className={`work-grid ${format}`}>
-          {previewProjects.map((project, index) => (
-            <article
-              className="work-tile"
-              key={`${project.title}-${index}`}
-            >
-              <span className="tile-niche">
-                {project.niche}
-              </span>
+       
+<div className={`work-grid ${format}`}>
+  {previewProjects.map((project, index) => (
+    <article
+      className="work-tile"
+      key={`${project.title}-${index}`}
+    >
+      <span className="tile-niche">
+        {project.niche}
+      </span>
 
-              {project.media_url && project.media_type === 'video' ? (
-                <video
-                  className="tile-media"
-                  src={project.media_url}
-                  poster={project.thumbnail_url || undefined}
-                  muted
-                  playsInline
-                  loop
-                  autoPlay
-                />
-              ) : project.thumbnail_url || project.media_url ? (
-                <img
-                  className="tile-media"
-                  src={project.thumbnail_url || project.media_url}
-                  alt={project.title}
-                />
-              ) : (
-                <div className="tile-icon">{project.icon}</div>
-              )}
-
-              <span className="tile-title">
-                {project.title}
-              </span>
-
-              <span className="tile-play">▶</span>
-            </article>
-          ))}
+      {project.media_url && project.media_type === 'video' ? (
+        <PortfolioVideo project={project} />
+      ) : project.thumbnail_url || project.media_url ? (
+        <img
+          className="tile-media"
+          src={project.thumbnail_url || project.media_url}
+          alt={project.title}
+        />
+      ) : (
+        <div className="tile-icon">
+          {project.icon}
         </div>
+      )}
+
+      <span className="tile-title">
+        {project.title}
+      </span>
+    </article>
+  ))}
+</div>
+
 
         <div className="portfolio-more">
           <button
@@ -2128,138 +2694,227 @@ useEffect(() => {
         </div>
       </section>
 
+      {/* WHY CHOOSE PRIME PRODUCTIONS */}
+
+<section className="prime-why-section" id="why-choose-us">
+
+  <div className="prime-why-heading">
+
+    <div className="prime-why-label">
+      <span className="prime-why-dot"></span>
+      WHY WORK WITH US
+    </div>
+
+    <h2>
+      Why Choose <span>Prime Productions?</span>
+    </h2>
+
+    <p>
+      We're not just editors – we're your creative partners
+    </p>
+
+  </div>
+
+  <div className="prime-why-grid">
+
+    {/* CARD 1 */}
+
+    <div className="prime-glass-card">
+
+      <div className="prime-glass-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+        </svg>
+      </div>
+
+      <h3>Lightning Fast</h3>
+
+      <p>
+        24–48 hour turnaround on most projects
+      </p>
+
+    </div>
+
+    {/* CARD 2 */}
+
+    <div className="prime-glass-card">
+
+      <div className="prime-glass-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
+        </svg>
+      </div>
+
+      <h3>Quality Guaranteed</h3>
+
+      <p>
+        Unlimited revisions until you're satisfied
+      </p>
+
+    </div>
+
+    {/* CARD 3 */}
+
+    <div className="prime-glass-card">
+
+      <div className="prime-glass-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l4 2" />
+        </svg>
+      </div>
+
+      <h3>24/7 Support</h3>
+
+      <p>
+        Always available to answer your questions
+      </p>
+
+    </div>
+
+    {/* CARD 4 */}
+
+    <div className="prime-glass-card">
+
+      <div className="prime-glass-icon">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.9L3 21l1.9-5.7a9 9 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8v.5z" />
+        </svg>
+      </div>
+
+      <h3>Direct Communication</h3>
+
+      <p>
+        Chat directly with your editor
+      </p>
+
+    </div>
+
+  </div>
+
+</section>
+
+      
       {/* THUMBNAILS */}
-      <section
-        className={`wrap section thumbnails-section ${
-          thumbFormat === 'short' ? 'vertical-mode' : ''
-        }`}
-        id="thumbs"
-      >
-        <div className="eyebrow">THUMBNAILS</div>
+      <section className="wrap section thumbnails-section" id="thumbs">
+        <div className="section-heading">
+          <div>
+            <span className="eyebrow">THUMBNAIL SHOWCASE</span>
+            <h2>DESIGNED TO GET CLICKS.</h2>
+            <p>Every thumbnail has a story. Every click starts one.</p>
+          </div>
+        </div>
 
-        <h2 className="display-heading">
-          DESIGNED TO <em>GET CLICKS.</em>
-        </h2>
+        <div className="thumb-format-tabs">
+          <button
+            className={thumbFormat === 'long' ? 'active' : ''}
+            onClick={() => {
+              setThumbFormat('long')
+              setThumbIndex(0)
+              setThumbNiche('All')
+            }}
+          >
+            Long-form
+          </button>
 
-        <p className="section-sub">
-          Eye-catching thumbnails that make your content stand out.
-        </p>
+          <button
+            className={thumbFormat === 'short' ? 'active' : ''}
+            onClick={() => {
+              setThumbFormat('short')
+              setThumbIndex(0)
+              setThumbNiche('All')
+            }}
+          >
+            Short-form
+          </button>
+        </div>
 
-        <div className="segmented centered">
-          {['long', 'short'].map((item) => (
+        <div className="thumb-category-tabs">
+          {['All', 'Real Estate', 'Gaming', 'Talking Heads'].map((category) => (
             <button
-              type="button"
-              key={item}
-              className={thumbFormat === item ? 'active' : ''}
-              onClick={() => {
-                setThumbFormat(item)
-                setThumbIndex(0)
-              }}
+              key={category}
+              className={thumbNiche === category ? 'active' : ''}
+              onClick={() => changeThumbFilter(category)}
             >
-              {item === 'long'
-                ? 'Long-form · 16:9'
-                : 'Short-form · 9:16'}
+              {category}
             </button>
           ))}
         </div>
 
-        <div className="chips centered">
-          {['All', 'Real Estate', 'Gaming', 'Talking Heads'].map(
-            (item) => (
-              <button
-                type="button"
-                key={item}
-                className={thumbNiche === item ? 'active' : ''}
-                onClick={() => changeThumbFilter(item)}
-              >
-                {item}
-              </button>
-            )
-          )}
-        </div>
-
         {currentThumb && (
-          <div className="thumbnail-viewer">
-            {currentThumb.image_url ? (
-              <img
-              src={currentThumb.image_url}
-              alt="Final Thumbnail"
-              className="final-thumbnail-image"
-              />
-            ) : (
-          
-              <div className={`thumb-art after ${currentThumb.niche
-                .toLowerCase()
-                .replaceAll(' ', '-')}`}>
-                  <strong>{currentThumb.after || currentThumb.niche}</strong>
-                  <small>{currentThumb.niche}</small>
-              </div>
-            )}
-          </div>)}
-
-          {visibleThumbs.length === 0 && (
-            <p className="section-sub">
-              No {thumbFormat === 'long' ? 'Long Form' : 'Short Form'} thumbnails found.
-            </p>
-          )}
-          
-
-        {currentThumb && (
-          <div className="thumb-controls">
-            <div>
-              <span className="mini-label">
-                {currentThumb.niche.toUpperCase()}
-              </span>
-
-              <h3>{currentThumb.niche}</h3>
+          <>
+            <div className={`thumb-feature ${thumbFormat}`}>
+              {currentThumb.image_url ? (
+                <img
+                  src={currentThumb.image_url}
+                  alt={currentThumb.title}
+                />
+              ) : (
+                <div className={`thumb-feature-placeholder ${String(currentThumb.niche).toLowerCase().replaceAll(' ', '-')}`}>
+                  <span>{currentThumb.niche}</span>
+                  <h2>{currentThumb.after || currentThumb.title}</h2>
+                  <small>PRIME PRODUCTIONS</small>
+                </div>
+              )}
             </div>
 
-            <div className="thumb-nav">
+            <div className={`thumb-controls thumb-controls-${thumbFormat}`}>
               <span>
                 {String(thumbIndex + 1).padStart(2, '0')} /{' '}
                 {String(visibleThumbs.length).padStart(2, '0')}
               </span>
 
               <button
-                type="button"
-                className="thumb-arrow thumb-arrow-prev"
+                className="thumb-arrow"
                 onClick={() => moveThumb(-1)}
                 aria-label="Previous thumbnail"
               >
-                <span className="arrow-orbit" />
-                <span className="arrow-glyph">➜</span>
+                ←
               </button>
 
               <button
-                type="button"
-                className="thumb-arrow thumb-arrow-next"
+                className="thumb-arrow"
                 onClick={() => moveThumb(1)}
                 aria-label="Next thumbnail"
               >
-                <span className="arrow-orbit" />
-                <span className="arrow-glyph">➜</span>
+                →
               </button>
             </div>
-          </div>
+          </>
         )}
 
-        <div className="thumb-list">
-          {visibleThumbs.map((thumb, index) => (
-            <button
-              type="button"
-              key={`${thumb.niche}-${index}`}
-              className={thumbIndex === index ? 'selected' : ''}
-              onClick={() => {
-                setThumbIndex(index)
-                setCompare(50)
-              }}
-            >
-              <span>{thumb.niche}</span>
-            </button>
-          ))}
-        </div>
+        {!currentThumb && (
+          <p className="empty-state">No thumbnails available.</p>
+        )}
       </section>
-
       {/* SERVICES */}
       <section
         className="wrap section services-section"
@@ -2418,4 +3073,4 @@ useEffect(() => {
   )
 }
 
-export default App                                             
+export default App
