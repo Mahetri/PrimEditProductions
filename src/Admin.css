@@ -1670,3 +1670,452 @@
   }
 
 }
+
+/* =========================================
+   ADMIN HERO SHOWREEL - PREMIUM DESIGN
+========================================= */
+
+.hero-admin-upload {
+  display: flex !important;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  max-width: 850px;
+  padding: 28px;
+  gap: 18px;
+
+  box-sizing: border-box;
+  border-radius: 22px;
+
+  background: linear-gradient(
+    145deg,
+    #21152F,
+    #171020
+  );
+
+  border: 1px solid #9333EA40;
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF10,
+    0 10px 35px #00000020;
+}
+
+
+/* VIDEO UPLOAD AREA */
+
+.hero-admin-upload .admin-upload-btn {
+  position: relative;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: auto;
+  min-height: 140px;
+  padding: 24px;
+  gap: 12px;
+
+  box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px dashed #A855F780;
+
+  background: #9333EA0C;
+  color: #D8B4FE;
+
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  transition: all .3s ease;
+}
+
+
+/* UPLOAD ICON */
+
+.hero-admin-upload .admin-upload-btn::before {
+  content: "";
+
+  display: block;
+  width: 38px;
+  height: 38px;
+
+  background-color: #C084FC;
+
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3M7 8l5-5 5 5M4 16v4a1 1 0 001 1h14a1 1 0 001-1v-4'/%3E%3C/svg%3E") center / contain no-repeat;
+
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 16V3M7 8l5-5 5 5M4 16v4a1 1 0 001 1h14a1 1 0 001-1v-4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+
+/* UPLOAD HOVER */
+
+.hero-admin-upload .admin-upload-btn:hover {
+  background: #9333EA18;
+  border-color: #C084FC;
+
+  box-shadow: 0 0 20px #9333EA15;
+}
+
+.hero-admin-upload .admin-upload-btn:focus-within {
+  outline: 2px solid #C084FC;
+  outline-offset: 3px;
+}
+
+
+/* FILE INFORMATION */
+
+.hero-admin-upload > p {
+  margin: 0;
+  padding: 0;
+
+  text-align: center;
+  font-size: 12px;
+  color: #B5A3C5;
+  opacity: 1;
+}
+
+
+/* VIDEO PREVIEW */
+
+.hero-admin-upload video {
+  display: block;
+
+  width: 100%;
+  max-width: 100%;
+  max-height: 320px;
+
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+
+  border-radius: 15px;
+  border: 1px solid #9333EA40;
+
+  background: #100B19;
+  box-sizing: border-box;
+}
+
+
+/* ACTION BUTTONS */
+
+.hero-admin-upload .hero-admin-actions {
+  display: flex !important;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+
+  gap: 12px;
+  padding-top: 20px;
+  margin-top: 2px;
+
+  border-top: 1px solid #9333EA25;
+}
+
+
+/* SAVE CHANGES BUTTON */
+
+.hero-admin-actions .admin-primary-btn:first-child {
+  min-height: 46px;
+  width: auto;
+
+  padding: 12px 25px;
+  border-radius: 10px;
+
+  background: linear-gradient(
+    135deg,
+    #A855F7,
+    #9333EA
+  );
+
+  border: 1px solid #C084FC70;
+  color: #FFFFFF;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  transition: all .25s ease;
+}
+
+.hero-admin-actions
+.admin-primary-btn:first-child:not(:disabled):hover {
+  box-shadow: 0 0 18px #9333EA40;
+  transform: translateY(-2px);
+}
+
+
+/* REMOVE VIDEO BUTTON */
+
+.hero-admin-actions .admin-primary-btn:last-child {
+  min-height: 46px;
+  width: auto;
+
+  padding: 12px 25px;
+  border-radius: 10px;
+
+  background: #EF444409;
+  border: 1px solid #EF444450;
+
+  color: #F87171;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  transition: all .25s ease;
+}
+
+.hero-admin-actions
+.admin-primary-btn:last-child:not(:disabled):hover {
+  background: #EF444420;
+  border-color: #EF4444;
+}
+
+
+/* DISABLED BUTTONS */
+
+.hero-admin-actions button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+  .hero-admin-upload {
+    padding: 16px;
+    gap: 14px;
+    border-radius: 16px;
+  }
+
+  .hero-admin-upload .admin-upload-btn {
+    min-height: 115px;
+  }
+
+  .hero-admin-upload video {
+    max-height: 240px;
+  }
+
+  .hero-admin-actions .admin-primary-btn {
+    flex: 1;
+    padding: 12px;
+  }
+
+}
+
+/* =========================================
+   ADMIN - ORIGINAL PRIMEDIT LOGO
+========================================= */
+
+.admin-sidebar .admin-sidebar-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 8px 0 18px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+
+/* SIDEBAR LOGO GLASS BOX */
+
+.admin-original-logo-box {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  height: 65px;
+
+  overflow: hidden;
+  border-radius: 16px;
+
+  background: linear-gradient(
+    145deg,
+    #FFFFFF08,
+    #9333EA08
+  );
+
+  border: 1px solid #9333EA30;
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF12;
+
+  transition: all .3s ease;
+}
+
+.admin-original-logo-box:hover {
+  border-color: #A855F780;
+
+  box-shadow:
+    0 0 20px #9333EA18,
+    inset 0 1px 0 #FFFFFF20;
+}
+
+
+/* ORIGINAL LOGO SIZE */
+
+.admin-original-logo {
+  position: absolute;
+
+  width: 310px;
+  max-width: none;
+  height: auto;
+
+  object-fit: contain;
+  display: block;
+}
+
+
+/* =========================================
+   DASHBOARD WELCOME BANNER
+========================================= */
+
+.admin-welcome {
+  position: relative;
+  overflow: hidden;
+
+  background: linear-gradient(
+    115deg,
+    #21152F 0%,
+    #171020 55%,
+    #2D1944 100%
+  );
+
+  border: 1px solid #9333EA35;
+}
+
+
+/* RIGHT SIDE LOGO AREA */
+
+.admin-welcome .admin-brand-art {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 34%;
+  width: 34%;
+  min-width: 0;
+  height: 180px;
+
+  transform: none;
+  opacity: 1;
+
+  pointer-events: none;
+}
+
+
+/* PURPLE AURA */
+
+.admin-brand-aura {
+  position: absolute;
+
+  width: 100%;
+  height: 100%;
+
+  background: radial-gradient(
+    ellipse at center,
+    #9333EA35,
+    #9333EA10 45%,
+    transparent 75%
+  );
+
+  filter: blur(22px);
+
+  animation: adminAuraPulse 5s ease-in-out infinite;
+}
+
+
+/* LARGE CINEMATIC LOGO */
+
+.admin-welcome-logo {
+  position: relative;
+  z-index: 1;
+
+  display: block;
+  width: 150%;
+  max-width: none;
+  height: auto;
+
+  object-fit: contain;
+
+  opacity: .65;
+
+  filter:
+    drop-shadow(0 0 18px #9333EA45);
+
+  animation: adminLogoFloat 6s ease-in-out infinite;
+}
+
+
+/* FLOATING LOGO ANIMATION */
+
+@keyframes adminLogoFloat {
+
+  0%, 100% {
+    transform: translateY(0) rotate(-5deg);
+  }
+
+  50% {
+    transform: translateY(-7px) rotate(-5deg);
+  }
+
+}
+
+
+/* SOFT GLOW ANIMATION */
+
+@keyframes adminAuraPulse {
+
+  0%, 100% {
+    opacity: .5;
+    transform: scale(.95);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 900px) {
+
+  .admin-welcome .admin-brand-art {
+    flex-basis: 28%;
+    width: 28%;
+    height: 130px;
+  }
+
+}
+
+@media (max-width: 600px) {
+
+  .admin-welcome .admin-brand-art {
+    display: none;
+  }
+
+}
+
+
+/* REDUCED MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .admin-welcome-logo,
+  .admin-brand-aura {
+    animation: none;
+  }
+
+}

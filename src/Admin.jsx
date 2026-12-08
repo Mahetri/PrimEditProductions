@@ -1886,13 +1886,12 @@ async function saveCategory(event) {
     <div className="admin-shell">
       <aside className="admin-sidebar">
         <div className="admin-sidebar-brand">
-          <div className="admin-brand-mark">
-            P<span>.</span>
-          </div>
-
-          <div>
-            <strong>PRIME</strong>
-            <small>PRODUCTIONS</small>
+          <div className="admin-original-logo-box">
+            <img
+              src="/images/Primedit-Final-05.png"
+              alt="PrimEdit Productions"
+              className="admin-original-logo"
+            />
           </div>
         </div>
 
@@ -2018,8 +2017,16 @@ async function saveCategory(event) {
                 </p>
               </div>
 
-              <div className="admin-welcome-art">
-                P<span>.</span>
+              <div className="admin-welcome-art admin-brand-art">
+
+                <div className="admin-brand-aura" />
+
+                <img
+                  src="/images/Primedit-Final-05.png"
+                  alt="PrimEdit Productions"
+                  className="admin-welcome-logo"
+                />
+
               </div>
             </div>
 
