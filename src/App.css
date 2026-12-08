@@ -14730,7 +14730,7 @@ footer.prime-premium-footer {
 
 /* REDUCED MOTION */
 
-@media (prefers-reduced-motion: reduce) {
+/* @media (prefers-reduced-motion: reduce) {
 
   .marquee .marquee-track {
 
@@ -14753,4 +14753,4 @@ footer.prime-premium-footer {
 
   }
 
-}
+} */
