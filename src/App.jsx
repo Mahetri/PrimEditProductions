@@ -5835,95 +5835,215 @@ useEffect(() => {
           <i>•</i>
           <span>India · International</span>
         </div>
-
+        
         {/* MARQUEE */}
+
         <div className="marquee">
+
           <div className="marquee-track">
-            {Array(2)
-              .fill([
-                'REAL ESTATE',
-                'GAMING',
-                'TALKING HEADS',
-                'BUSINESS CLIENTS',
-                'YOUTUBE',
-                'REELS & SHORTS',
-              ])
-              .flat()
-              .map((item, index) => (
-                <span key={index}>
-                  {item} <b>/</b>
-                </span>
-              ))}
+
+            {Array.from({ length: 2 }, (_, groupIndex) => (
+
+              <div
+                className="marquee-group"
+                key={groupIndex}
+                aria-hidden={groupIndex === 1}
+              >
+
+                {[
+                  {
+                    name: 'REAL ESTATE',
+                    icon: (
+                      <>
+                        <path d="M2 11L12 2L22 11" />
+                        <path d="M5 9V21H19V9" />
+                        <path d="M10 21V14H14V21" />
+                      </>
+                    ),
+                  },
+
+                  {
+                    name: 'GAMING',
+                    icon: (
+                      <>
+                        <path d="M7 7H17C20 7 22 12 22 16S19 20 16 17H8C5 20 2 20 2 16S4 7 7 7Z" />
+                        <path d="M6 11H12M9 8V14" />
+                        <path d="M17 11H17.1M19 14H19.1" />
+                      </>
+                    ),
+                  },
+
+                  {
+                    name: 'TALKING HEADS',
+                    icon: (
+                      <>
+                        <rect
+                          x="9"
+                          y="2"
+                          width="6"
+                          height="13"
+                          rx="3"
+                        />
+                        <path d="M5 10V12A7 7 0 0 0 19 12V10" />
+                        <path d="M12 19V22M8 22H16" />
+                      </>
+                    ),
+                  },
+
+                  {
+                    name: 'BUSINESS CLIENTS',
+                    icon: (
+                      <>
+                        <rect
+                          x="2"
+                          y="7"
+                          width="20"
+                          height="14"
+                          rx="3"
+                        />
+                        <path d="M8 7V3H16V7" />
+                        <path d="M2 13H22" />
+                      </>
+                    ),
+                  },
+
+                  {
+                    name: 'YOUTUBE',
+                    icon: (
+                      <>
+                        <rect
+                          x="2"
+                          y="5"
+                          width="20"
+                          height="14"
+                          rx="4"
+                        />
+                        <path d="M10 9L15 12L10 15Z" />
+                      </>
+                    ),
+                  },
+
+                  {
+                    name: 'REELS & SHORTS',
+                    icon: (
+                      <>
+                        <rect
+                          x="6"
+                          y="2"
+                          width="12"
+                          height="20"
+                          rx="3"
+                        />
+                        <path d="M10 8L15 12L10 16Z" />
+                      </>
+                    ),
+                  },
+
+                ].map((item) => (
+
+                  <span
+                    className="marquee-item"
+                    key={item.name}
+                  >
+
+                    <svg
+                      className="marquee-icon"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                    >
+                      {item.icon}
+                    </svg>
+
+                    {item.name}
+
+                    <b
+                      className="marquee-slash"
+                      aria-hidden="true"
+                    >
+                      /
+                    </b>
+
+                  </span>
+
+                ))}
+
+              </div>
+
+            ))}
+
           </div>
+
         </div>
+
       </main>
 
-      {/* SELECTED WORK */}
-      <section className="wrap section work-section" id="work">
-        <div className="section-heading">
-          <h2>Selected Work</h2>
 
-          <div className="segmented">
-            {['long', 'short'].map((item) => (
+        {/* SELECTED WORK */}
+        <section className="wrap section work-section" id="work">
+          <div className="section-heading">
+            <h2>Selected Work</h2>
+
+            <div className="segmented">
+              {['long', 'short'].map((item) => (
+                <button
+                  type="button"
+                  key={item}
+                  className={format === item ? 'active' : ''}
+                  onClick={() => {
+                    setFormat(item)
+                    setNiche('All')
+                  }}
+                >
+                  {item === 'short' ? 'Short-form' : 'Long-form'}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="chips">
+            {workCategories.map((item) => (
               <button
                 type="button"
                 key={item}
-                className={format === item ? 'active' : ''}
-                onClick={() => {
-                  setFormat(item)
-                  setNiche('All')
-                }}
+                className={niche === item ? 'active' : ''}
+                onClick={() => setNiche(item)}
               >
-                {item === 'short' ? 'Short-form' : 'Long-form'}
+                {item}
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="chips">
-          {workCategories.map((item) => (
-            <button
-              type="button"
-              key={item}
-              className={niche === item ? 'active' : ''}
-              onClick={() => setNiche(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
 
        
-<div className={`work-grid ${format}`}>
-  {previewProjects.map((project, index) => (
-    <article
-      className="work-tile"
-      key={`${project.title}-${index}`}
-    >
-      <span className="tile-niche">
-        {project.niche}
-      </span>
+          <div className={`work-grid ${format}`}>
+            {previewProjects.map((project, index) => (
+              <article
+                className="work-tile"
+                key={`${project.title}-${index}`}
+              >
+                <span className="tile-niche">
+                  {project.niche}
+                </span>
 
-      {project.media_url && project.media_type === 'video' ? (
-        <PortfolioVideo project={project} />
-      ) : project.thumbnail_url || project.media_url ? (
-        <img
-          className="tile-media"
-          src={project.thumbnail_url || project.media_url}
-          alt={project.title}
-        />
-      ) : (
-        <div className="tile-icon">
-          {project.icon}
-        </div>
-      )}
+                {project.media_url && project.media_type === 'video' ? (
+                  <PortfolioVideo project={project} />
+                ) : project.thumbnail_url || project.media_url ? (
+                  <img
+                    className="tile-media"
+                    src={project.thumbnail_url || project.media_url}
+                    alt={project.title}
+                  />
+                ) : (
+                  <div className="tile-icon">
+                    {project.icon}
+                  </div>
+                )}
 
-      <span className="tile-title">
-        {project.title}
-      </span>
-    </article>
-  ))}
-</div>
+                <span className="tile-title">
+                  {project.title}
+                </span>
+              </article>
+            ))}
+          </div>
 
 
         <div className="portfolio-more">
@@ -6172,49 +6292,258 @@ useEffect(() => {
       <FAQContactSection openBooking={openBooking} />
 
       {/* FOOTER */}
-      <footer>
-        <div className="footer-brand">
-          <img
-            src={
-              theme === 'light'
-                ? '/images/Primedit-Final-01.png'
-                : '/images/Primedit-Final-05.png'
-            }
-            alt="Primedit Productions"
-            className="footer-brand-logo"
-          />
+      
+      {/* =========================================
+          PREMIUM FOOTER
+      ========================================= */}
+
+      <footer className="prime-premium-footer">
+
+        <div className="prime-footer-inner">
+
+          <div className="prime-footer-grid">
+
+            {/* ORIGINAL BRAND LOGO */}
+
+            <div className="prime-footer-brand">
+
+              <button
+                type="button"
+                className="prime-footer-logo-btn"
+                onClick={() => {
+                  navigate('/')
+                  window.scrollTo({
+                    top: 0,
+                    behavior: 'smooth',
+                  })
+                }}
+              >
+
+                <img
+                  src={
+                    theme === 'light'
+                      ? '/images/Primedit-Final-01.png'
+                      : '/images/Primedit-Final-05.png'
+                  }
+                  alt="Primedit Productions"
+                  className="prime-footer-logo"
+                />
+
+              </button>
+
+              <h3>Every frame. Every story.</h3>
+
+              <p>
+                Creative editing for content that
+                connects, inspires and makes an impact.
+              </p>
+
+
+              {/* SOCIAL MEDIA ICONS */}
+
+              <div className="prime-footer-socials">
+
+                <a
+                  href="#contact"
+                  className="footer-instagram"
+                  aria-label="Instagram contact"
+                >
+                  <SiInstagram />
+                </a>
+
+
+                <a
+                  href="#contact"
+                  className="footer-email"
+                  aria-label="Email contact"
+                >
+
+                  <svg viewBox="0 0 24 24">
+
+                    <rect
+                      x="3"
+                      y="5"
+                      width="18"
+                      height="14"
+                      rx="3"
+                    />
+
+                    <path d="M3 7L12 13L21 7" />
+
+                  </svg>
+
+                </a>
+
+
+                <a
+                  href="#contact"
+                  className="footer-whatsapp"
+                  aria-label="WhatsApp contact"
+                >
+                  <SiWhatsapp />
+                </a>
+
+
+                <a
+                  href="#contact"
+                  className="footer-discord"
+                  aria-label="Discord contact"
+                >
+                  <SiDiscord />
+                </a>
+
+              </div>
+
+            </div>
+
+
+            {/* EXPLORE COLUMN */}
+
+            <div className="prime-footer-column">
+
+              <h4>Explore</h4>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigate('/')
+                  window.scrollTo({
+                    top: 0,
+                    behavior: 'smooth',
+                  })
+                }}
+              >
+                Home
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/work')}
+              >
+                Our Work
+              </button>
+
+              <a href="#thumbnails">
+                Thumbnails
+              </a>
+
+              <button
+                type="button"
+                onClick={() => navigate('/about')}
+              >
+                About Us
+              </button>
+
+            </div>
+
+
+            {/* DISCOVER COLUMN */}
+
+            <div className="prime-footer-column">
+
+              <h4>Discover</h4>
+
+              <a href="#niches">
+                Our Niches
+              </a>
+
+              <a href="#services">
+                What we do
+              </a>
+
+              <a href="#pricing">
+                Pricing
+              </a>
+
+              <a href="#faq">
+                FAQs
+              </a>
+
+            </div>
+
+
+            {/* CONTACT COLUMN */}
+
+            <div className="prime-footer-column">
+
+              <h4>Get in touch</h4>
+
+              <p>
+                Have something creative in mind?
+                We'd love to hear from you.
+              </p>
+
+              <a
+                href="#contact"
+                className="prime-footer-connect"
+              >
+
+                Let's connect
+
+                <span className="prime-footer-arrow">
+
+                  <svg
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+
+                    <path d="M7 17L17 7M7 7H17V17" />
+
+                  </svg>
+
+                </span>
+
+              </a>
+
+            </div>
+
+          </div>
+
+
+          {/* AVAILABILITY STATUS */}
+
+          <div className="prime-footer-status">
+
+            <div className="prime-footer-available">
+
+              <i />
+
+              Available for new projects
+
+            </div>
+
+            <span>
+              Made for creators. Built for brands.
+            </span>
+
+          </div>
+
+
+          {/* ORIGINAL LARGE LOGO WATERMARK */}
+
+          <div
+            className="prime-footer-watermark"
+            aria-hidden="true"
+          >
+            PRIMEDIT
+          </div>
+
+
+          {/* COPYRIGHT */}
+
+          <div className="prime-footer-bottom">
+
+            <span>
+              © {new Date().getFullYear()} PrimEdit Productions.
+              All rights reserved.
+            </span>
+
+          </div>
+
         </div>
 
-        <p>Creative editing for content that connects.</p>
-
-        <div className="footer-links">
-          <button
-            type="button"
-            onClick={() => navigate('/work')}
-          >
-            Work
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigate('/about')}
-          >
-            About
-          </button>
-
-          <button
-            type="button"
-            onClick={openBooking}
-          >
-            Book a Call
-          </button>
-        </div>
-
-        <span>
-          © {new Date().getFullYear()} Prime Productions.
-          All rights reserved.
-        </span>
       </footer>
+
 
       {/* MODALS */}
       <BookingModal
