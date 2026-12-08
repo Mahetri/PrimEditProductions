@@ -108,6 +108,7 @@ const MENU = [
   { id: 'milestones', label: 'Milestones', icon: '◇' },
   { id: 'testimonials', label: 'Testimonials', icon: '❝' },
   { id: 'bookings', label: 'Book a call', icon: '▤' },
+  { id: 'custom-plans', label: 'Custom Plans', icon: '₹' },
 ]
 
 const EMPTY_BOOKING_STATUS = 'new'
@@ -1962,6 +1963,8 @@ async function saveCategory(event) {
             <h2>
               {active === 'dashboard'
                 ? 'Dashboard'
+                : active === 'custom-plans'
+                  ? 'Custom Plans'
                 : active === 'bookings'
                   ? 'Bookings'
                 : active === 'showreel'
@@ -2071,6 +2074,8 @@ async function saveCategory(event) {
                   <small>
                     {item.id === 'bookings'
                       ? `${bookings.length} enquiries`
+                      : item.id === 'custom-plans'
+                        ? 'View custom plan requests'
                       : item.id === 'showreel'
                         ? 'Manage homepage video'
                         : `${(data[item.id] || []).length} entries`}
@@ -2388,6 +2393,12 @@ async function saveCategory(event) {
             )}
           </section>
         )}
+
+        {active === 'custom-plans' && (
+
+  <CustomPlanRequests request={request} />
+
+)}
 
         {active === 'bookings' && (
           <section className="admin-content">
@@ -2964,4 +2975,705 @@ async function saveCategory(event) {
       )}
     </div>
   )
+}
+// ========================================
+// CUSTOM PLAN REQUESTS
+// ========================================
+
+function CustomPlanRequests({ request }) {
+
+  const [rows, setRows] = useState([])
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+
+  // LOAD CUSTOM PLAN BOOKINGS
+
+  const loadPlans = useCallback(async () => {
+
+    setLoading(true)
+    setError('')
+
+    try {
+
+      const result = await request(
+        '/api/admin/custom-plans'
+      )
+
+      setRows(result.data || [])
+
+    } catch (err) {
+
+      setError(err.message)
+
+    } finally {
+
+      setLoading(false)
+
+    }
+
+  }, [request])
+
+
+  useEffect(() => {
+
+    loadPlans()
+
+  }, [loadPlans])
+
+
+  // READ CALCULATOR JSON
+
+  function getDetails(row) {
+
+    const data = row?.calculator_details
+
+    if (!data) return {}
+
+    if (typeof data === 'object') {
+      return data
+    }
+
+    try {
+
+      return JSON.parse(data) || {}
+
+    } catch {
+
+      return {}
+
+    }
+
+  }
+
+
+  // PRICE FORMAT
+
+  function money(value, currency = 'INR') {
+
+    if (value === null || value === undefined) {
+      return '—'
+    }
+
+    try {
+
+      return new Intl.NumberFormat('en-IN', {
+
+        style: 'currency',
+
+        currency,
+
+        maximumFractionDigits: 2
+
+      }).format(Number(value))
+
+    } catch {
+
+      return `${currency} ${value}`
+
+    }
+
+  }
+
+
+  // DATE FORMAT
+
+  function formatDate(value) {
+
+    if (!value) return '—'
+
+    return String(value).slice(0, 10)
+
+  }
+
+
+  // SEARCH
+
+  const filteredRows = rows.filter(row => {
+
+    const details = getDetails(row)
+
+    return `
+
+      ${row.name || ''}
+
+      ${row.email || ''}
+
+      ${row.contact || ''}
+
+      ${details.content_type || ''}
+
+    `.toLowerCase().includes(
+
+      search.trim().toLowerCase()
+
+    )
+
+  })
+
+
+  const details = getDetails(selected)
+
+
+  // CLOSE MODAL WITH ESCAPE KEY
+
+  useEffect(() => {
+
+    if (!selected) return
+
+    function handleEscape(event) {
+
+      if (event.key === 'Escape') {
+
+        setSelected(null)
+
+      }
+
+    }
+
+    window.addEventListener(
+      'keydown',
+      handleEscape
+    )
+
+    return () => {
+
+      window.removeEventListener(
+        'keydown',
+        handleEscape
+      )
+
+    }
+
+  }, [selected])
+
+
+  // DETAILS ROW COMPONENT
+
+  function DetailRows({ items }) {
+
+    return items.map(([label, value]) => (
+
+      <div
+        className="cp-detail-row"
+        key={label}
+      >
+
+        <span>{label}</span>
+
+        <strong>
+          {value === '' ||
+           value === null ||
+           value === undefined
+            ? '—'
+            : value}
+        </strong>
+
+      </div>
+
+    ))
+
+  }
+
+
+  return (
+
+    <section className="admin-content cp-admin">
+
+      {/* SECTION HEADER */}
+
+      <div className="cp-section-header">
+
+        <div>
+
+          <h3>Custom Plan Requests</h3>
+
+          <p>
+            {rows.length} custom plan bookings
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          className="admin-secondary-btn"
+          onClick={loadPlans}
+          disabled={loading}
+        >
+
+          {loading ? 'Loading...' : 'Refresh'}
+
+        </button>
+
+      </div>
+
+
+      {/* SEARCH BAR */}
+
+      <div className="cp-toolbar">
+
+        <input
+          type="search"
+          placeholder="Search name, email or phone..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+
+      </div>
+
+
+      {error && (
+
+        <p className="cp-error">
+          {error}
+        </p>
+
+      )}
+
+
+      {/* COMPACT DATA TABLE */}
+
+      <div className="admin-table-wrap cp-table-wrap">
+
+        <table className="admin-table cp-table">
+
+          <thead>
+
+            <tr>
+
+              <th>ID</th>
+
+              <th>Client</th>
+
+              <th>Phone</th>
+
+              <th>Content Type</th>
+
+              <th>Estimate</th>
+
+              <th>Booking Date</th>
+
+              <th>Status</th>
+
+              <th>Action</th>
+
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            {filteredRows.map(row => {
+
+              const data = getDetails(row)
+
+              return (
+
+                <tr key={row.id}>
+
+                  <td>#{row.id}</td>
+
+                  <td>
+
+                    <strong>{row.name}</strong>
+
+                    <small>
+                      {row.email || '—'}
+                    </small>
+
+                  </td>
+
+                  <td>
+                    {row.contact || '—'}
+                  </td>
+
+                  <td>
+                    {data.content_type || '—'}
+                  </td>
+
+                  <td className="cp-price">
+
+                    {money(row.package_price)}
+
+                  </td>
+
+                  <td>
+
+                    {formatDate(row.booking_date)}
+
+                    <small>
+                      {row.booking_time || ''}
+                    </small>
+
+                  </td>
+
+                  <td>
+
+                    <span className="cp-status">
+
+                      {(row.status || 'new')
+                        .replace(/_/g, ' ')}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <button
+                      type="button"
+                      className="admin-secondary-btn cp-view-btn"
+                      onClick={() => setSelected(row)}
+                    >
+
+                      View
+
+                    </button>
+
+                  </td>
+
+                </tr>
+
+              )
+
+            })}
+
+
+            {!filteredRows.length && (
+
+              <tr>
+
+                <td
+                  colSpan={8}
+                  className="cp-empty"
+                >
+
+                  {loading
+                    ? 'Loading requests...'
+                    : error
+                      ? 'Unable to load requests.'
+                      : 'No custom plan requests found.'}
+
+                </td>
+
+              </tr>
+
+            )}
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      {/* VIEW DETAILS POPUP */}
+
+      {selected && (
+
+        <div
+          className="cp-overlay"
+          onClick={() => setSelected(null)}
+        >
+
+          <div
+            className="cp-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Custom plan details"
+            onClick={e => e.stopPropagation()}
+          >
+
+            {/* HEADER */}
+
+            <div className="cp-dialog-header">
+
+              <div>
+
+                <h3>
+                  Custom Plan #{selected.id}
+                </h3>
+
+                <small>
+                  Complete client and plan details
+                </small>
+
+              </div>
+
+              <button
+                type="button"
+                className="admin-secondary-btn"
+                onClick={() => setSelected(null)}
+              >
+
+                Close ×
+
+              </button>
+
+            </div>
+
+
+            {/* DETAILS BODY */}
+
+            <div className="cp-dialog-body">
+
+              <div className="cp-detail-grid">
+
+
+                {/* CLIENT INFORMATION */}
+
+                <div className="cp-detail-section">
+
+                  <h4>Client Information</h4>
+
+                  <DetailRows items={[
+
+                    ['Name', selected.name],
+
+                    ['Email', selected.email],
+
+                    ['Phone', selected.contact],
+
+                    ['Service', selected.service],
+
+                    [
+                      'Booking Date',
+                      formatDate(selected.booking_date)
+                    ],
+
+                    [
+                      'Booking Time (IST)',
+                      selected.booking_time
+                    ],
+
+                    [
+                      'Status',
+                      (selected.status || 'new')
+                        .replace(/_/g, ' ')
+                    ]
+
+                  ]} />
+
+                </div>
+
+
+                {/* SELECTED REQUIREMENTS */}
+
+                <div className="cp-detail-section">
+
+                  <h4>Plan Selections</h4>
+
+                  <DetailRows items={[
+
+                    [
+                      'Creator Stage',
+                      details.creator_stage
+                    ],
+
+                    [
+                      'Content Type',
+                      details.content_type
+                    ],
+
+                    [
+                      'Video Length',
+                      details.video_length
+                    ],
+
+                    [
+                      'Raw Footage',
+                      details.raw_footage
+                    ],
+
+                    [
+                      'Editing Style',
+                      details.editing_style
+                    ],
+
+                    [
+                      'Monthly Videos',
+                      details.monthly_volume
+                    ],
+
+                    [
+                      'Short Videos',
+                      details.short_videos
+                    ],
+
+                    [
+                      'Thumbnails Per Video',
+                      details.thumbnails_per_video
+                    ],
+
+                    [
+                      'Total Thumbnails',
+                      details.thumbnails
+                    ]
+
+                  ]} />
+
+                </div>
+
+
+                {/* PRICING BREAKDOWN */}
+
+                <div className="cp-detail-section">
+
+                  <h4>Pricing Breakdown</h4>
+
+                  <DetailRows items={[
+
+                    [
+                      'Price Per Video',
+                      money(details.unit_price)
+                    ],
+
+                    [
+                      'Volume Discount',
+                      `${Number(details.discount || 0) * 100}%`
+                    ],
+
+                    [
+                      'Editing Total',
+                      money(details.editing_total)
+                    ],
+
+                    [
+                      'Short Add-ons',
+                      money(details.short_addon_total)
+                    ],
+
+                    [
+                      'Thumbnail Add-ons',
+                      money(details.thumbnail_addon_total)
+                    ],
+
+                    [
+                      'Client Currency',
+                      details.display_currency || 'INR'
+                    ],
+
+                    [
+                      'Displayed Estimate',
+                      money(
+                        details.displayed_total,
+                        details.display_currency || 'INR'
+                      )
+                    ]
+
+                  ]} />
+
+                </div>
+
+
+                {/* BOOKING NOTES */}
+
+                <div className="cp-detail-section">
+
+                  <h4>Booking Notes</h4>
+
+                  <p className="cp-booking-note">
+
+                    {selected.note ||
+                      'No additional notes.'}
+
+                  </p>
+
+                </div>
+
+
+                {/* ORIGINAL SELECTIONS */}
+
+                <div className="cp-detail-section cp-full-width">
+
+                  <details className="cp-original">
+
+                    <summary>
+                      View All Original Selections
+                    </summary>
+
+                    <DetailRows items={[
+
+                      [
+                        'Creator Stage',
+                        details.all_selections?.stage
+                          ?.slice(0, 2).join(' — ')
+                      ],
+
+                      [
+                        'Content Type',
+                        details.all_selections?.type
+                          ?.slice(0, 2).join(' — ')
+                      ],
+
+                      [
+                        'Video Length',
+                        details.all_selections?.length
+                          ?.slice(0, 2).join(' — ')
+                      ],
+
+                      [
+                        'Raw Footage',
+                        details.all_selections?.raw
+                          ?.slice(0, 2).join(' — ')
+                      ],
+
+                      [
+                        'Editing Style',
+                        details.all_selections?.style
+                          ?.slice(0, 2).join(' — ')
+                      ]
+
+                    ]} />
+
+                  </details>
+
+                </div>
+
+              </div>
+
+            </div>
+
+
+            {/* TOTAL PRICING FOOTER */}
+
+            <div className="cp-dialog-footer">
+
+              <div>
+
+                <small>
+                  Estimated Monthly Total
+                </small>
+
+                <h2>
+                  {money(selected.package_price)}
+                </h2>
+
+              </div>
+
+              <button
+                type="button"
+                className="admin-secondary-btn"
+                onClick={() => setSelected(null)}
+              >
+
+                Close
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+    </section>
+
+  )
+
 }

@@ -469,7 +469,48 @@ app.get('/api/public/:resource', async (req, res) => {
     });
   }
 });
+// ========================================
+// ADMIN CUSTOM PLAN BOOKINGS
+// ========================================
 
+app.get(
+  '/api/admin/custom-plans',
+  authenticate,
+  async (req, res) => {
+
+    try {
+
+      const [rows] = await pool.query(
+
+        `SELECT *
+         FROM bookings
+         WHERE package_name = 'Custom Plan'
+         AND calculator_details IS NOT NULL
+         ORDER BY id DESC`
+
+      );
+
+      res.json({
+        success: true,
+        data: rows
+      });
+
+    } catch (error) {
+
+      console.error(
+        'CUSTOM PLAN FETCH ERROR:',
+        error
+      );
+
+      res.status(500).json({
+        success: false,
+        message: 'Unable to fetch custom plans'
+      });
+
+    }
+
+  }
+);
 // ========================================
 // ADMIN GET CONTENT
 // ========================================

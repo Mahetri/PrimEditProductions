@@ -424,7 +424,11 @@ function ProjectArt({ niche }) {
    BOOKING MODAL
 ========================= */
 
-function BookingModal({ open, onClose }) {
+function BookingModal({
+  open,
+  onClose,
+  customPlanData = null
+}) {
 
   const zones = [
     ['Asia/Kolkata', 'India (IST)'],
@@ -848,13 +852,15 @@ function getPhoneCountry(timeZone) {
 
           body: JSON.stringify({
 
-            name: form.name.trim(),
+  name: form.name.trim(),
 
-            contact,
+  contact,
 
-            email,
+  email,
 
-            service: form.service,
+  service: form.service,
+
+  ...(customPlanData || {}),
 
             // EXISTING DATABASE FIELDS - IST
 
@@ -1020,10 +1026,7 @@ function getPhoneCountry(timeZone) {
 
               {zones.map(([value, label]) => (
 
-                <option
-                  key={value}
-                  value={value}
-                >
+                <option key={value} value={value}>
                   {label}
                 </option>
 
@@ -1050,6 +1053,22 @@ function getPhoneCountry(timeZone) {
               </p>
 
             </div>
+
+          )}
+
+          {/* CHANGE DATE AND TIME BUTTON */}
+
+          {step === 2 && selectedBooking && (
+
+            <button
+              type="button"
+              className="strategy-back strategy-change-time"
+              onClick={() => setStep(1)}
+              disabled={status === 'sending'}
+            >
+              <span>←</span>
+              Change Date & Time
+            </button>
 
           )}
 
@@ -1253,11 +1272,12 @@ function getPhoneCountry(timeZone) {
 
             <button
               type="button"
-              className="strategy-back"
+              className="strategy-back strategy-change-time"
               onClick={() => setStep(1)}
               disabled={status === 'sending'}
             >
-              ‹ Back to calendar
+              <span>←</span>
+              Back / Change Date & Time
             </button>
 
             <h2>Let's Talk</h2>
@@ -1500,64 +1520,85 @@ function CalculatorModal({
       : volumeOptions
 
       const shortAddonPrice = Number(settings?.shortAddonPrice) || 50
-  const thumbnailAddonPrice = Number(settings?.thumbnailAddonPrice) || 30
+      const thumbnailAddonPrice = Number(settings?.thumbnailAddonPrice) || 30
 
-  useEffect(() => {
-    if (!open) return
+      useEffect(() => {
+        if (!open) return
 
-    const closeOnEscape = (event) => {
-      if (event.key === 'Escape') onClose()
+        const closeOnEscape = (event) => {
+          if (event.key === 'Escape') onClose()
+        }
+
+        window.addEventListener('keydown', closeOnEscape)
+
+        return () => window.removeEventListener('keydown', closeOnEscape)
+      }, [open, onClose])
+
+      useEffect(() => {
+        if (open) {
+          setStep(0)
+          setAnswers({})
+          setShorts(0)
+          setThumbnailsCount(0)
+          setShowResult(false)
+        }
+      }, [open])
+
+      if (!open) return null
+
+      const selectedStage = liveSteps[0]?.options?.[answers.stage]
+      const selectedType = liveSteps[1]?.options?.[answers.type]
+      const selectedLength = liveSteps[2]?.options?.[answers.length]
+      const selectedRaw = liveSteps[3]?.options?.[answers.raw]
+      const selectedStyle = liveSteps[4]?.options?.[answers.style]
+      const selectedVolume = liveVolumes[answers.volume]
+
+      const basePrice = Number(selectedStage?.[2]) || 400
+
+      const typeMultiplier = Number(selectedType?.[2]) || 1
+      const lengthMultiplier = Number(selectedLength?.[2]) || 1
+      const rawMultiplier = Number(selectedRaw?.[2]) || 1
+      const styleMultiplier = Number(selectedStyle?.[2]) || 1
+
+      const unitPrice = Math.round(
+        basePrice *
+        typeMultiplier *
+        lengthMultiplier *
+        rawMultiplier *
+        styleMultiplier
+      )
+
+      
+    const quantity = Number(selectedVolume?.count) || 1
+
+    function getDiscount(value) {
+      const number = Number(value) || 0
+
+      return Math.min(
+        1,
+        Math.max(0, number > 1 ? number / 100 : number)
+      )
     }
 
-    window.addEventListener('keydown', closeOnEscape)
+    const discount = getDiscount(selectedVolume?.discount)
 
-    return () => window.removeEventListener('keydown', closeOnEscape)
-  }, [open, onClose])
+    const editingSubtotal = unitPrice * quantity
 
-  useEffect(() => {
-    if (open) {
-      setStep(0)
-      setAnswers({})
-      setShorts(0)
-      setThumbnailsCount(0)
-      setShowResult(false)
-    }
-  }, [open])
+    const discountAmount = editingSubtotal * discount
 
-  if (!open) return null
+    const editingTotal = editingSubtotal - discountAmount
 
-  const selectedStage = liveSteps[0]?.options?.[answers.stage]
-  const selectedType = liveSteps[1]?.options?.[answers.type]
-  const selectedLength = liveSteps[2]?.options?.[answers.length]
-  const selectedRaw = liveSteps[3]?.options?.[answers.raw]
-  const selectedStyle = liveSteps[4]?.options?.[answers.style]
-  const selectedVolume = liveVolumes[answers.volume]
+    const shortsTotal = Number(shorts) * shortAddonPrice
 
-  const basePrice = Number(selectedStage?.[2]) || 400
+    const totalThumbnails = Number(thumbnailsCount) * quantity
 
-  const typeMultiplier = Number(selectedType?.[2]) || 1
-  const lengthMultiplier = Number(selectedLength?.[2]) || 1
-  const rawMultiplier = Number(selectedRaw?.[2]) || 1
-  const styleMultiplier = Number(selectedStyle?.[2]) || 1
+    const thumbnailsTotal =
+      totalThumbnails * thumbnailAddonPrice
 
-  const unitPrice = Math.round(
-    basePrice *
-    typeMultiplier *
-    lengthMultiplier *
-    rawMultiplier *
-    styleMultiplier
-  )
+    const addOnTotal = shortsTotal + thumbnailsTotal
 
-  const quantity = selectedVolume?.count || 1
-  const discount = selectedVolume?.discount || 0
+    const total = editingTotal + addOnTotal
 
-  const editingTotal = unitPrice * quantity * (1 - discount)
-
-  const addOnTotal =
-    shorts * shortAddonPrice +
-    thumbnailsCount * quantity * thumbnailAddonPrice
-
-  const total = editingTotal + addOnTotal
 
   function money(value) {
     const amountInINR = Number(value || 0)
@@ -1612,7 +1653,7 @@ function CalculatorModal({
         ×
       </button>
 
-      <div className="plan-container">
+      <div className={`plan-container ${!showResult ? 'plan-fullscreen' : ''}`}>
         {!showResult ? (
           <>
             <div className="plan-top">
@@ -1630,20 +1671,23 @@ function CalculatorModal({
               </p>
             </div>
 
-            <div className="plan-progress">
-              <div className="plan-progress-label">
-                <span>
-                  STEP {step + 1} OF 7 · {
-                    step === 5
-                      ? 'MONTHLY VOLUME'
-                      : step === 6
-                        ? 'ADD-ONS'
-                        : currentStep?.title?.toUpperCase()
-                  }
-                </span>
+            <div className="plan-desktop-layout">
 
-                <span>{Math.round(((step + 1) / 7) * 100)}%</span>
-              </div>
+              <div className="plan-question-panel">
+                <div className="plan-progress">
+                  <div className="plan-progress-label">
+                  <span>
+                    STEP {step + 1} OF 7 · {
+                      step === 5
+                        ? 'MONTHLY VOLUME'
+                        : step === 6
+                          ? 'ADD-ONS'
+                          : currentStep?.title?.toUpperCase()
+                    }
+                  </span>
+
+                  <span>{Math.round(((step + 1) / 7) * 100)}%</span>
+                </div>
 
               <div className="plan-progress-track">
                 <span
@@ -1653,6 +1697,12 @@ function CalculatorModal({
                 />
               </div>
             </div>
+
+            <div
+            className="plan-question-scroll"
+            key={step}
+            data-lenis-prevent
+          >
 
             {step < 5 ? (
               <div className="plan-step">
@@ -1701,8 +1751,13 @@ function CalculatorModal({
 
                 <div className="plan-options two-column">
                   {liveVolumes.map((option, index) => {
-                    const subtotal = unitPrice * option.count
-                    const discounted = subtotal * (1 - option.discount)
+                    
+                    const subtotal = unitPrice * Number(option.count)
+
+                    const volumeDiscount = getDiscount(option.discount)
+
+                    const discounted = subtotal * (1 - volumeDiscount)
+
 
                     return (
                       <button
@@ -1723,13 +1778,28 @@ function CalculatorModal({
 
                         <small>Per month</small>
 
-                        {option.discount > 0 && (
+                        
+                        {volumeDiscount > 0 && (
                           <span className="plan-discount">
-                            {option.discount * 100}% volume discount
+                            {Math.round(volumeDiscount * 100)}% volume discount
                           </span>
                         )}
 
-                        <strong>{money(discounted)}</strong>
+                        <div className="plan-volume-price">
+
+                          {volumeDiscount > 0 && (
+                            <del>{money(subtotal)}</del>
+                          )}
+
+                          <strong>
+                            {money(discounted)}
+                          </strong>
+
+                          <small>
+                            {money(discounted / Number(option.count))} / video
+                          </small>
+
+                        </div>
                       </button>
                     )
                   })}
@@ -1743,6 +1813,8 @@ function CalculatorModal({
                   Boost your content with premium add-ons and services.
                 </p>
 
+                
+              <div className="plan-addons-layout">
                 <div className="plan-addon-group">
                   <h3>Short-Form Content</h3>
 
@@ -1758,8 +1830,15 @@ function CalculatorModal({
                         className={shorts === count ? 'chosen' : ''}
                         onClick={() => setShorts(count)}
                       >
+ 
                         <b>{count}</b>
+
                         <small>shorts/month</small>
+
+                        <strong className="plan-addon-price">
+                          {money(count * shortAddonPrice)}
+                        </strong>
+
                       </button>
                     ))}
                   </div>
@@ -1782,21 +1861,32 @@ function CalculatorModal({
                         }
                         onClick={() => setThumbnailsCount(count)}
                       >
+                        
                         <b>{count === 0 ? 'No' : count}</b>
 
                         <small>
-                          {count === 1
-                            ? 'per video'
-                            : count === 0
-                              ? 'thumbnails'
-                              : 'per video'}
+                          {count === 0 ? 'thumbnails' : 'per video'}
                         </small>
+
+                        <strong className="plan-addon-price">
+                          {money(count * quantity * thumbnailAddonPrice)}
+                        </strong>
+
+                        {count > 0 && (
+                          <small className="plan-addon-quantity">
+                            {count * quantity} thumbnails/month
+                          </small>
+                        )}
+
                       </button>
                     ))}
                   </div>
                 </div>
               </div>
+              </div>
             )}
+
+            </div>
 
             <div className="plan-bottom">
               <button
@@ -1817,12 +1907,246 @@ function CalculatorModal({
                 {step === 6 ? 'View My Estimate →' : 'Continue →'}
               </button>
             </div>
+          </div>
 
-            <div className="plan-estimate-mini">
-              <span>Estimated base price per video</span>
-              <strong>{money(unitPrice)}</strong>
+              {/* RIGHT SIDE - LIVE PLAN OVERVIEW */}
+
+              <aside className="plan-pricing-panel">
+
+                <div className="plan-pricing-header">
+
+                  <span className="plan-kicker">
+                    ✦ YOUR CUSTOM PLAN
+                  </span>
+
+                  <h2>Plan Overview</h2>
+
+                  <div className="plan-live-status">
+                    <i />
+                    Live price estimate
+                  </div>
+
+                </div>
+
+                <div
+                  className="plan-pricing-scroll"
+                  data-lenis-prevent
+                >
+
+                  <div className="plan-selected-details">
+
+                    <h3>Your Selections</h3>
+
+                    {[
+                      ['Creator Stage', selectedStage?.[0]],
+                      ['Content Type', selectedType?.[0]],
+                      ['Video Length', selectedLength?.[0]],
+                      ['Raw Footage', selectedRaw?.[0]],
+                      ['Editing Style', selectedStyle?.[0]],
+                      [
+                        'Monthly Volume',
+                        selectedVolume
+                          ? `${quantity} videos/month`
+                          : null
+                      ],
+                    ]
+                      .filter(([, value]) => Boolean(value))
+                      .map(([label, value]) => (
+
+                        <div
+                          className="plan-selected-row"
+                          key={label}
+                        >
+
+                          <span>{label}</span>
+
+                          <b>{value}</b>
+
+                        </div>
+
+                      ))}
+
+                    {!selectedStage && (
+                      <p className="plan-empty-selection">
+                        Your selections will appear here.
+                      </p>
+                    )}
+
+                    {step === 6 && (
+
+                      <>
+
+                        <div className="plan-selected-row">
+                          <span>Short-form videos</span>
+                          <b>{shorts} / month</b>
+                        </div>
+
+                        <div className="plan-selected-row">
+                          <span>Custom thumbnails</span>
+                          <b>{thumbnailsCount * quantity} / month</b>
+                        </div>
+
+                      </>
+
+                    )}
+
+                  </div>
+
+                  <div className="plan-pricing-details">
+
+                    <h3>Price Breakdown</h3>
+
+                    <div className="plan-selected-row">
+
+                      <span>Base price per video</span>
+
+                      <b>{money(unitPrice)}</b>
+
+                    </div>
+
+                    {selectedVolume && (
+
+                      <>
+
+                        <div className="plan-selected-row">
+
+                          <span>Monthly videos</span>
+
+                          <b>{quantity}</b>
+
+                        </div>
+
+                        <div className="plan-selected-row">
+
+                          <span>Editing subtotal</span>
+
+                          <b>{money(unitPrice * quantity)}</b>
+
+                        </div>
+
+                        {discount > 0 && (
+
+                          <div className="plan-selected-row plan-saving-row">
+
+                            <span>
+                              Volume discount ({Math.round(discount * 100)}%)
+                            </span>
+
+                            <b>
+                              -{money(unitPrice * quantity * discount)}
+                            </b>
+
+                          </div>
+
+                        )}
+
+                        <div className="plan-selected-row">
+
+                          <span>Monthly editing price</span>
+
+                          <b>{money(editingTotal)}</b>
+
+                        </div>
+
+                      </>
+
+                    )}
+
+                    {step === 6 && (
+
+                      <>
+
+                        <div className="plan-selected-row">
+
+                          <span>Short-form content</span>
+
+                          <b>{money(shorts * shortAddonPrice)}</b>
+
+                        </div>
+
+                        <div className="plan-selected-row">
+
+                          <span>Custom thumbnails</span>
+
+                          <b>
+                            {money(
+                              thumbnailsCount *
+                              quantity *
+                              thumbnailAddonPrice
+                            )}
+                          </b>
+
+                        </div>
+
+                        <div className="plan-selected-row">
+
+                          <span>Total add-ons</span>
+
+                          <b>{money(addOnTotal)}</b>
+
+                        </div>
+
+                      </>
+
+                    )}
+
+                  </div>
+
+                </div>
+
+                {/* FIXED LIVE TOTAL */}
+
+                <div
+                  className="plan-pricing-total"
+                  aria-live="polite"
+                >
+
+                  <span>
+                    {step === 6
+                      ? 'Estimated monthly total'
+                      : step === 5
+                        ? 'Estimated monthly editing price'
+                        : 'Estimated base price per video'}
+                  </span>
+
+                  <strong>
+
+                    {money(
+                      step === 6
+                        ? total
+                        : step === 5
+                          ? editingTotal
+                          : unitPrice
+                    )}
+
+                  </strong>
+
+                  <small>
+                    {step >= 5
+                      ? `${quantity} videos per month`
+                      : 'Based on your current selections'}
+                  </small>
+
+                  {step >= 5 && discount > 0 && (
+
+                    <div className="plan-pricing-savings">
+
+                      ✓ You save {
+                        money(unitPrice * quantity * discount)
+                      }
+
+                    </div>
+
+                  )}
+
+                </div>
+
+              </aside>
+
             </div>
+
           </>
+
         ) : (
           <div className="plan-result">
             <span className="plan-kicker">✦ YOUR PERSONAL PLAN</span>
@@ -1899,9 +2223,94 @@ function CalculatorModal({
                 type="button"
                 className="btn btn-fill"
                 onClick={() => {
-                  onClose()
-                  onBookCall()
-                }}
+
+  onBookCall({
+
+    package_name: 'Custom Plan',
+
+    package_price: Number(total.toFixed(2)),
+
+    quantity: quantity,
+
+    calculator_details: {
+
+      source: 'custom-plan',
+
+      creator_stage: selectedStage?.[0] || '',
+
+      content_type: selectedType?.[0] || '',
+
+      video_length: selectedLength?.[0] || '',
+
+      raw_footage: selectedRaw?.[0] || '',
+
+      editing_style: selectedStyle?.[0] || '',
+
+      monthly_volume: quantity,
+
+      short_videos: shorts,
+
+      thumbnails_per_video: thumbnailsCount,
+
+      thumbnails: thumbnailsCount * quantity,
+
+      unit_price: unitPrice,
+
+      editing_total: editingTotal,
+
+      discount: discount,
+
+      short_addon_price: shortAddonPrice,
+
+      thumbnail_addon_price: thumbnailAddonPrice,
+
+      short_addon_total:
+        shorts * shortAddonPrice,
+
+      thumbnail_addon_total:
+        thumbnailsCount *
+        quantity *
+        thumbnailAddonPrice,
+
+      addon_total: addOnTotal,
+
+      total_price: total,
+
+      base_currency: 'INR',
+
+      display_currency: currency,
+
+      conversion_rate: conversionRate,
+
+      displayed_total: total * conversionRate,
+
+      all_selections: {
+
+        stage: selectedStage,
+
+        type: selectedType,
+
+        length: selectedLength,
+
+        raw: selectedRaw,
+
+        style: selectedStyle,
+
+        volume: selectedVolume,
+
+        shorts: shorts,
+
+        thumbnails: thumbnailsCount * quantity
+
+      }
+
+    }
+
+  })
+
+  onClose()
+
+}}
               >
                 Book a Call →
               </button>
@@ -2512,7 +2921,15 @@ function WorkPage({
   theme,
   toggleTheme,
 }) {
-  const [format, setFormat] = useState('long')
+    const [format, setFormat] = useState(() => {
+    const params = new URLSearchParams(
+      window.location.search
+    )
+
+    return params.get('format') === 'short'
+      ? 'short'
+      : 'long'
+  })
   const [niche, setNiche] = useState('All')
 
   const categories = buildCategories(
@@ -3110,7 +3527,26 @@ function TestimonialsSection({ testimonials = [] }) {
 
             {/* LEFT MAIN TESTIMONIAL */}
 
-            <article className="featured-testimonial-card">
+            <article
+              key={currentIndex}
+              className="featured-testimonial-card testimonial-spotlight"
+              onPointerMove={(event) => {
+                if (event.pointerType === 'touch') return
+
+                const card = event.currentTarget
+                const rect = card.getBoundingClientRect()
+
+                card.style.setProperty(
+                  '--spotlight-x',
+                  `${event.clientX - rect.left}px`
+                )
+
+                card.style.setProperty(
+                  '--spotlight-y',
+                  `${event.clientY - rect.top}px`
+                )
+              }}
+            >
 
               <span
                 className="featured-background-quote"
@@ -3862,13 +4298,25 @@ function animate(time) {
           p.size / 24
         )
 
-        ctx.strokeStyle = isLight
-          ? 'rgba(126, 34, 206, 0.22)'
-          : 'rgba(192, 132, 252, 0.26)'
+        /* PREMIUM FLOATING MEDIA ICONS */
 
-        ctx.lineWidth = 1.5
+        const iconOpacity =
+          0.32 + Math.sin(time * 0.0008 + p.phase) * 0.08
+
+        ctx.strokeStyle = isLight
+          ? `rgba(133, 37, 206, ${iconOpacity})`
+          : `rgba(216, 180, 254, ${iconOpacity})`
+
+        ctx.lineWidth = 1.6
         ctx.lineJoin = 'round'
         ctx.lineCap = 'round'
+
+        /* Soft purple glow */
+
+        ctx.shadowColor = isLight
+          ? 'rgba(133, 37, 206, 0.15)'
+          : 'rgba(168, 85, 247, 0.45)'
+        ctx.shadowBlur = 5
 
         drawIcon(p.type)
 
@@ -5342,6 +5790,7 @@ useEffect(() => {
   }, [page])
 
   const [bookingOpen, setBookingOpen] = useState(false)
+  const [customPlanData, setCustomPlanData] = useState(null)
   const [calculatorOpen, setCalculatorOpen] = useState(false)
 
   const [format, setFormat] = useState('long')
@@ -5353,18 +5802,40 @@ useEffect(() => {
   const scrollBarRef = useRef(null)
 
   function navigate(path) {
+    const url = new URL(
+      path,
+      window.location.origin
+    )
+
     const nextPage =
-      path === '/admin'
+      url.pathname === '/admin'
         ? 'admin'
-        : path === '/work'
+        : url.pathname === '/work'
           ? 'work'
-          : path === '/about'
+          : url.pathname === '/about'
             ? 'about'
             : 'home'
 
     window.history.pushState({}, '', path)
 
     setPage(nextPage)
+
+    if (url.hash) {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const section = document.getElementById(
+            url.hash.substring(1)
+          )
+
+          section?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          })
+        })
+      })
+
+      return
+    }
 
     window.scrollTo({
       top: 0,
@@ -5587,7 +6058,20 @@ useEffect(() => {
     })
   }, [liveThumbnails, thumbFormat, thumbNiche])
 
-  const openBooking = () => setBookingOpen(true)
+  const openBooking = () => {
+  setCustomPlanData(null)
+  setBookingOpen(true)
+}
+
+const openCustomPlanBooking = (plan) => {
+  setCustomPlanData(plan)
+  setBookingOpen(true)
+}
+
+const closeBooking = () => {
+  setBookingOpen(false)
+  setCustomPlanData(null)
+}
   const openCalculator = () => setCalculatorOpen(true)
 
   /* ADMIN PAGE */
@@ -5607,11 +6091,11 @@ useEffect(() => {
           theme={theme}
           toggleTheme={toggleTheme}
         />
-
         <BookingModal
-          open={bookingOpen}
-          onClose={() => setBookingOpen(false)}
-        />
+  open={bookingOpen}
+  onClose={closeBooking}
+  customPlanData={customPlanData}
+/>
       </>
     )
   }
@@ -5629,9 +6113,10 @@ useEffect(() => {
         />
 
         <BookingModal
-          open={bookingOpen}
-          onClose={() => setBookingOpen(false)}
-        />
+  open={bookingOpen}
+  onClose={closeBooking}
+  customPlanData={customPlanData}
+/>
       </>
     )
   }
@@ -6233,7 +6718,32 @@ useEffect(() => {
 
                 <button
                   type="button"
-                  onClick={() => navigate('/work')}
+                  onClick={() => {
+                    const title = service.title
+                      .toLowerCase()
+                      .trim()
+
+                    if (title.includes('short')) {
+
+                      navigate('/work?format=short')
+
+                    } else if (title.includes('long')) {
+
+                      navigate('/work?format=long')
+
+                    } else if (title.includes('thumbnail')) {
+
+                      setThumbFormat('long')
+                      setThumbNiche('All')
+
+                      navigate('/#thumbs')
+
+                    } else {
+
+                      navigate('/work')
+
+                    }
+                  }}
                 >
                   See work →
                 </button>
@@ -6423,9 +6933,16 @@ useEffect(() => {
                 Our Work
               </button>
 
-              <a href="#thumbnails">
+              <button
+                type="button"
+                onClick={() => {
+                  setThumbFormat('long')
+                  setThumbNiche('All')
+                  navigate('/#thumbs')
+                }}
+              >
                 Thumbnails
-              </a>
+              </button>
 
               <button
                 type="button"
@@ -6521,11 +7038,14 @@ useEffect(() => {
 
           {/* ORIGINAL LARGE LOGO WATERMARK */}
 
-          <div
-            className="prime-footer-watermark"
-            aria-hidden="true"
-          >
-            PRIMEDIT
+          <div className="prime-footer-watermark">
+            <span className="prime-watermark-name">
+              PRIMEDIT
+            </span>
+
+            <span className="prime-watermark-subtitle">
+              PRODUCTIONS
+            </span>
           </div>
 
 
@@ -6546,18 +7066,19 @@ useEffect(() => {
 
 
       {/* MODALS */}
-      <BookingModal
-        open={bookingOpen}
-        onClose={() => setBookingOpen(false)}
-      />
+    <BookingModal
+  open={bookingOpen}
+  onClose={closeBooking}
+  customPlanData={customPlanData}
+/>
 
       <CalculatorModal
-        open={calculatorOpen}
-        onClose={() => setCalculatorOpen(false)}
-        onBookCall={openBooking}
-        settings={calculatorSettings}
-        currencyData={currencyData} 
-      />
+  open={calculatorOpen}
+  onClose={() => setCalculatorOpen(false)}
+  onBookCall={openCustomPlanBooking}
+  settings={calculatorSettings}
+  currencyData={currencyData}
+/>
     </div>
   )
 }

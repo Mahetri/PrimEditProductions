@@ -8836,14 +8836,6 @@ footer .footer-brand {
 }
 
 
-/* MAIN CARD ALWAYS STABLE */
-
-.featured-testimonial-card,
-.featured-testimonial-card:hover {
-  transform: none !important;
-}
-
-
 /* LIGHT MODE TIMING BAR */
 
 .site-shell[data-theme="light"]
@@ -14730,7 +14722,7 @@ footer.prime-premium-footer {
 
 /* REDUCED MOTION */
 
-/* @media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
 
   .marquee .marquee-track {
 
@@ -14753,4 +14745,2737 @@ footer.prime-premium-footer {
 
   }
 
-} */
+}
+
+
+/* =========================================
+   CUSTOM PLAN - LIVE PRICE CALCULATION
+========================================= */
+
+.plan-volume-price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.plan-volume-price del {
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.plan-volume-price strong {
+  font-size: 22px;
+  font-weight: 700;
+  color: #C084FC;
+}
+
+.plan-volume-price small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+
+/* ADD-ON PRICE */
+
+.plan-addon-options button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 100px;
+}
+
+.plan-addon-options .plan-addon-price {
+  display: block;
+  margin-top: 5px;
+  color: #C084FC;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.plan-addon-options .plan-addon-quantity {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+
+/* LIVE PRICE SUMMARY */
+
+.plan-live-estimate {
+  margin-top: 20px;
+  padding: 18px;
+
+  background: #A855F709;
+
+  border: 1px solid #A855F740;
+  border-radius: 18px;
+}
+
+.plan-live-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding-bottom: 18px;
+}
+
+.plan-live-breakdown > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.plan-live-breakdown span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.plan-live-breakdown b {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.plan-live-breakdown .plan-live-discount b {
+  color: #4ADE80;
+}
+
+.plan-live-estimate .plan-estimate-mini {
+  margin: 0;
+  padding: 15px 0 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.plan-live-breakdown + .plan-estimate-mini {
+  border-top: 1px solid #A855F740;
+}
+
+.plan-live-estimate .plan-estimate-mini strong {
+  color: #C084FC;
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+
+/* LIGHT MODE */
+
+.site-shell[data-theme="light"] .plan-volume-price strong,
+.site-shell[data-theme="light"] .plan-addon-price,
+.site-shell[data-theme="light"] .plan-live-estimate
+.plan-estimate-mini strong {
+  color: #8525CE;
+}
+
+.site-shell[data-theme="light"] .plan-live-estimate {
+  background: #9333EA08;
+  border-color: #8525CE50;
+}
+
+.site-shell[data-theme="light"]
+.plan-live-breakdown .plan-live-discount b {
+  color: #15803D;
+}
+
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+  .plan-live-estimate {
+    padding: 13px;
+  }
+
+  .plan-live-breakdown span,
+  .plan-live-breakdown b {
+    font-size: 11px;
+  }
+
+  .plan-live-estimate .plan-estimate-mini strong {
+    font-size: 21px;
+  }
+
+  .plan-addon-options .plan-addon-price {
+    font-size: 13px;
+  }
+
+}
+
+
+/* =========================================
+   CUSTOM PLAN - FULL SCREEN PREMIUM LAYOUT
+========================================= */
+
+.plan-overlay:has(.plan-fullscreen) {
+  display: block;
+  padding: 25px 45px;
+  overflow: hidden;
+}
+
+.plan-container.plan-fullscreen {
+  width: 100%;
+  max-width: 1320px;
+  height: 100%;
+  margin: 0 auto;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+
+/* =========================================
+   ORIGINAL TOP HEADING
+========================================= */
+
+.plan-fullscreen .plan-top {
+  flex-shrink: 0;
+  width: 100%;
+  max-width: 1100px;
+
+  margin: 5px auto 25px;
+  padding: 0 45px;
+
+  text-align: center;
+}
+
+.plan-fullscreen .plan-top h1 {
+  font-size: clamp(30px, 3.4vw, 50px);
+  font-weight: 800;
+  line-height: 1.15;
+
+  margin: 12px 0 10px;
+}
+
+.plan-fullscreen .plan-top h1 em {
+  color: var(--purple);
+}
+
+.plan-fullscreen .plan-top > p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.plan-fullscreen .plan-kicker {
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+
+/* =========================================
+   TWO COLUMN STRUCTURE
+========================================= */
+
+.plan-desktop-layout {
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.65fr)
+    minmax(0, 1fr);
+
+  gap: 22px;
+
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+
+/* =========================================
+   LEFT SIDE
+========================================= */
+
+.plan-question-panel {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  min-height: 0;
+
+  gap: 15px;
+}
+
+
+/* PROGRESS BAR */
+
+.plan-question-panel .plan-progress {
+  flex-shrink: 0;
+
+  width: 100%;
+  margin: 0;
+  padding: 17px 20px;
+
+  border: 1px solid var(--border);
+  border-radius: 17px;
+
+  background: var(--surface);
+}
+
+.plan-question-panel .plan-progress-label {
+  margin-bottom: 11px;
+  font-size: 10px;
+}
+
+.plan-question-panel .plan-progress-track {
+  height: 6px;
+}
+
+
+/* =========================================
+   LEFT INDEPENDENT SCROLL
+========================================= */
+
+.plan-question-scroll {
+  flex: 1;
+
+  min-height: 0;
+  min-width: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  overscroll-behavior: contain;
+
+  border: 1px solid var(--border);
+  border-radius: 22px;
+
+  background: var(--surface);
+}
+
+.plan-question-scroll .plan-step {
+  border: none;
+  border-radius: 0;
+
+  margin: 0;
+  padding: 24px;
+
+  background: transparent;
+}
+
+.plan-question-scroll .plan-step h2 {
+  font-size: clamp(20px, 2vw, 28px);
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.plan-question-scroll .plan-step > p {
+  font-size: 12px;
+  line-height: 1.6;
+
+  margin: 9px 0 20px;
+}
+
+
+/* =========================================
+   SELECTION OPTIONS
+========================================= */
+
+.plan-question-scroll .plan-options {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.plan-question-scroll .plan-options.two-column {
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+}
+
+.plan-question-scroll .plan-option {
+  min-height: 72px;
+
+  padding: 14px 18px;
+  gap: 5px;
+
+  border-radius: 13px;
+
+  background: var(--surface2);
+  border: 1px solid var(--border);
+
+  color: var(--text);
+
+  transition:
+    background .25s ease,
+    border-color .25s ease,
+    transform .25s ease;
+}
+
+.plan-question-scroll .plan-option:hover,
+.plan-question-scroll .plan-option.chosen {
+  background: #A855F712;
+  border-color: var(--purple);
+}
+
+.plan-question-scroll .plan-option b {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.plan-question-scroll .plan-option small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.plan-question-scroll .plan-option-check {
+  color: var(--purple);
+}
+
+.plan-question-scroll .plan-volume-price {
+  margin-top: 5px;
+  gap: 4px;
+}
+
+.plan-question-scroll .plan-volume-price strong {
+  color: var(--purple);
+  font-size: 21px;
+}
+
+
+/* =========================================
+   ADD-ONS
+========================================= */
+
+.plan-question-scroll .plan-addon-group {
+  margin-top: 18px;
+}
+
+.plan-question-scroll .plan-addon-group h3 {
+  font-size: 16px;
+}
+
+.plan-question-scroll .plan-addon-group > p {
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.plan-question-scroll .plan-addon-options {
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 9px;
+}
+
+.plan-question-scroll .plan-addon-options button {
+  min-height: 85px;
+  padding: 10px 6px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+
+  gap: 5px;
+}
+
+.plan-question-scroll .plan-addon-price {
+  color: var(--purple);
+  font-size: 15px;
+}
+
+
+/* =========================================
+   ORIGINAL BACK & CONTINUE BUTTONS
+========================================= */
+
+.plan-question-panel .plan-bottom {
+  flex-shrink: 0;
+
+  display: flex;
+  justify-content: space-between;
+
+  margin: 0;
+  padding: 0;
+
+  gap: 12px;
+}
+
+.plan-question-panel .plan-bottom .btn {
+  min-height: 48px;
+  min-width: 145px;
+
+  padding: 13px 25px;
+
+  border-radius: 99px;
+  font-size: 13px;
+}
+
+.plan-question-panel .plan-bottom button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+  transform: none;
+}
+
+
+/* =========================================
+   RIGHT SIDE - PRICING PANEL
+========================================= */
+
+.plan-pricing-panel {
+  display: flex;
+  flex-direction: column;
+
+  min-width: 0;
+  min-height: 0;
+
+  padding: 23px;
+
+  background:
+    linear-gradient(
+      145deg,
+      #A855F709,
+      transparent 75%
+    ),
+    var(--surface);
+
+  border: 1px solid var(--border);
+  border-radius: 22px;
+
+  overflow: hidden;
+}
+
+
+/* RIGHT SIDE HEADER */
+
+.plan-pricing-header {
+  flex-shrink: 0;
+
+  padding-bottom: 18px;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-pricing-header h2 {
+  margin: 10px 0 9px;
+
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -.5px;
+}
+
+.plan-live-status {
+  display: flex;
+  align-items: center;
+
+  gap: 8px;
+
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.plan-live-status i {
+  width: 7px;
+  height: 7px;
+
+  background: #4ADE80;
+  border-radius: 50%;
+
+  animation: planPricingPulse 2s infinite;
+}
+
+@keyframes planPricingPulse {
+
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: .4;
+  }
+
+}
+
+
+/* =========================================
+   RIGHT INDEPENDENT SCROLL
+========================================= */
+
+.plan-pricing-scroll {
+  flex: 1;
+
+  min-height: 0;
+  min-width: 0;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  overscroll-behavior: contain;
+
+  padding: 0 6px 10px 0;
+}
+
+
+/* SELECTED DETAILS */
+
+.plan-selected-details {
+  padding: 19px 0;
+
+  border-bottom: 1px solid var(--border);
+}
+
+.plan-selected-details h3,
+.plan-pricing-details h3 {
+  font-size: 14px;
+  font-weight: 700;
+
+  margin: 0 0 17px;
+
+  color: var(--text);
+}
+
+.plan-empty-selection {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+
+  margin: 0;
+}
+
+.plan-selected-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+
+  gap: 14px;
+
+  margin-bottom: 14px;
+}
+
+.plan-selected-row:last-child {
+  margin-bottom: 0;
+}
+
+.plan-selected-row > span {
+  color: var(--muted);
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.plan-selected-row > b {
+  max-width: 58%;
+
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+
+  text-align: right;
+  color: var(--text);
+
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-pricing-details {
+  padding: 19px 0;
+}
+
+.plan-saving-row > b {
+  color: #4ADE80;
+}
+
+
+/* =========================================
+   FIXED TOTAL PRICE
+========================================= */
+
+.plan-pricing-total {
+  flex-shrink: 0;
+
+  display: flex;
+  flex-direction: column;
+
+  gap: 8px;
+
+  margin-top: 12px;
+  padding: 20px;
+
+  background: #A855F70B;
+
+  border: 1px solid #A855F745;
+  border-radius: 17px;
+}
+
+.plan-pricing-total > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.plan-pricing-total > strong {
+  color: var(--purple);
+
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 800;
+  line-height: 1.1;
+
+  letter-spacing: -1px;
+
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-pricing-total > small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.plan-pricing-savings {
+  font-size: 11px;
+  font-weight: 600;
+
+  color: #4ADE80;
+
+  margin-top: 5px;
+}
+
+
+/* =========================================
+   SEPARATE SCROLLBARS
+========================================= */
+
+.plan-question-scroll,
+.plan-pricing-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #9333EA60 transparent;
+}
+
+.plan-question-scroll::-webkit-scrollbar,
+.plan-pricing-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.plan-question-scroll::-webkit-scrollbar-thumb,
+.plan-pricing-scroll::-webkit-scrollbar-thumb {
+  background: #9333EA60;
+  border-radius: 20px;
+}
+
+.plan-question-scroll::-webkit-scrollbar-track,
+.plan-pricing-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+
+/* =========================================
+   LIGHT THEME
+========================================= */
+
+.site-shell[data-theme="light"] .plan-pricing-panel {
+  background:
+    linear-gradient(
+      145deg,
+      #9333EA08,
+      transparent 80%
+    ),
+    var(--surface);
+
+  border-color: #8525CE35;
+}
+
+.site-shell[data-theme="light"] .plan-pricing-total {
+  background: #9333EA08;
+  border-color: #8525CE45;
+}
+
+.site-shell[data-theme="light"] .plan-saving-row > b,
+.site-shell[data-theme="light"] .plan-pricing-savings {
+  color: #15803D;
+}
+
+
+/* =========================================
+   SMALL HEIGHT DESKTOP SCREENS
+========================================= */
+
+@media (min-width: 769px) and (max-height: 800px) {
+
+  .plan-overlay:has(.plan-fullscreen) {
+    padding: 18px 40px;
+  }
+
+  .plan-fullscreen .plan-top {
+    margin: 0 auto 18px;
+  }
+
+  .plan-fullscreen .plan-top h1 {
+    font-size: 38px;
+    margin: 8px 0;
+  }
+
+  .plan-fullscreen .plan-top > p {
+    font-size: 12px;
+  }
+
+  .plan-question-panel {
+    gap: 12px;
+  }
+
+  .plan-question-scroll .plan-step {
+    padding: 19px;
+  }
+
+  .plan-question-scroll .plan-option {
+    min-height: 65px;
+    padding: 11px 15px;
+  }
+
+  .plan-pricing-panel {
+    padding: 19px;
+  }
+
+  .plan-pricing-total {
+    padding: 16px;
+  }
+
+}
+
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 1050px) {
+
+  .plan-overlay:has(.plan-fullscreen) {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  .plan-desktop-layout {
+    grid-template-columns:
+      minmax(0, 1.4fr)
+      minmax(0, 1fr);
+
+    gap: 15px;
+  }
+
+  .plan-pricing-panel {
+    padding: 17px;
+  }
+
+  .plan-question-scroll .plan-step {
+    padding: 18px;
+  }
+
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+
+  .plan-overlay:has(.plan-fullscreen) {
+    padding: 55px 14px 25px;
+    overflow-y: auto;
+  }
+
+  .plan-container.plan-fullscreen {
+    height: auto;
+    min-height: 100%;
+  }
+
+  .plan-fullscreen .plan-top {
+    padding: 0;
+    margin: 0 auto 25px;
+  }
+
+  .plan-fullscreen .plan-top h1 {
+    font-size: 32px;
+  }
+
+  .plan-fullscreen .plan-top > p {
+    font-size: 12px;
+  }
+
+  .plan-desktop-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .plan-question-panel {
+    gap: 12px;
+  }
+
+  .plan-question-scroll,
+  .plan-pricing-scroll {
+    overflow: visible;
+    flex: none;
+  }
+
+  .plan-question-scroll .plan-step {
+    padding: 16px;
+  }
+
+  .plan-question-scroll .plan-step h2 {
+    font-size: 21px;
+  }
+
+  .plan-question-scroll .plan-options.two-column {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .plan-question-scroll .plan-option {
+    padding: 12px;
+  }
+
+  .plan-question-scroll .plan-addon-options {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .plan-question-panel .plan-bottom .btn {
+    min-width: 115px;
+    font-size: 12px;
+    padding: 12px 18px;
+  }
+
+  .plan-pricing-panel {
+    padding: 18px;
+  }
+
+  .plan-pricing-total > strong {
+    font-size: 32px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .plan-live-status i {
+    animation: none;
+  }
+
+}
+
+
+/* =========================================
+   STEP 7 - PREMIUM ADD-ONS PARTITION
+========================================= */
+
+.plan-addons-layout {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 2fr)
+    minmax(0, 1.15fr);
+
+  align-items: start;
+  gap: 18px;
+  width: 100%;
+  margin-top: 22px;
+}
+
+
+/* =========================================
+   ADD-ON SECTIONS
+========================================= */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+
+/* VERTICAL PARTITION */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group + .plan-addon-group {
+  border-left: 1px solid #9333EA35;
+  padding-left: 18px;
+}
+
+
+/* =========================================
+   SECTION HEADINGS
+========================================= */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group h3 {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  margin: 0 0 7px;
+}
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group > p {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+
+  min-height: 34px;
+  margin: 0 0 14px;
+}
+
+
+/* =========================================
+   SHORT FORM CONTENT - 4 x 2
+========================================= */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:first-child
+.plan-addon-options {
+  display: grid;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr));
+
+  gap: 8px;
+  margin: 0;
+}
+
+
+/* =========================================
+   CUSTOM THUMBNAILS - 2 x 2
+========================================= */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:last-child
+.plan-addon-options {
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 8px;
+  margin: 0;
+}
+
+
+/* =========================================
+   COMPACT SELECTION CARDS
+========================================= */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button {
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 88px;
+
+  padding: 10px 4px;
+  gap: 5px;
+
+  border-radius: 12px;
+
+  box-sizing: border-box;
+  text-align: center;
+
+  transition:
+    background .25s ease,
+    border-color .25s ease,
+    transform .25s ease;
+}
+
+
+/* QUANTITY */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button b {
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.2;
+}
+
+
+/* CARD DESCRIPTION */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button small {
+  font-size: 9px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+
+/* CARD PRICING */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-price {
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.3;
+
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-quantity {
+  font-size: 8px !important;
+  line-height: 1.2;
+}
+
+
+/* =========================================
+   STEP 7 - REDUCE EXTRA SPACING
+========================================= */
+
+.plan-question-scroll:has(.plan-addons-layout)
+.plan-step {
+  padding: 22px;
+}
+
+.plan-question-scroll:has(.plan-addons-layout)
+.plan-step h2 {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.plan-question-scroll:has(.plan-addons-layout)
+.plan-step > p {
+  margin-bottom: 12px;
+}
+
+
+/* =========================================
+   STEP 7 - SCROLLBAR
+========================================= */
+
+/* Hide scrollbar when all content fits */
+
+.plan-question-scroll:has(.plan-addons-layout) {
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.plan-question-scroll:has(.plan-addons-layout)
+::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+
+/* =========================================
+   LIGHT THEME
+========================================= */
+
+.site-shell[data-theme="light"]
+.plan-addons-layout
+.plan-addon-group + .plan-addon-group {
+  border-color: #8525CE40;
+}
+
+.site-shell[data-theme="light"]
+.plan-addons-layout .plan-addon-price {
+  color: #8525CE;
+}
+
+
+/* =========================================
+   SMALL HEIGHT DESKTOP SCREENS
+========================================= */
+
+@media (min-width: 769px) and (max-height: 850px) {
+
+  .plan-addons-layout {
+    margin-top: 14px;
+    gap: 14px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group + .plan-addon-group {
+    padding-left: 14px;
+  }
+
+  .plan-question-scroll:has(.plan-addons-layout)
+  .plan-step {
+    padding: 18px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-options button {
+    min-height: 74px;
+    padding: 7px 3px;
+    gap: 3px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group h3 {
+    font-size: 14px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group > p {
+    font-size: 10px;
+    min-height: 30px;
+    margin-bottom: 10px;
+  }
+
+}
+
+
+/* =========================================
+   SMALL WIDTH DESKTOP
+========================================= */
+
+@media (min-width: 769px) and (max-width: 1150px) {
+
+  .plan-addons-layout {
+    gap: 10px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group + .plan-addon-group {
+    padding-left: 10px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-options {
+    gap: 5px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-price {
+    font-size: 11px;
+  }
+
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+
+  .plan-addons-layout {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group + .plan-addon-group {
+    border-left: none;
+    border-top: 1px solid #9333EA35;
+
+    padding-left: 0;
+    padding-top: 18px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group:last-child
+  .plan-addon-options {
+    grid-template-columns:
+      repeat(4, minmax(0, 1fr));
+  }
+
+  .plan-question-scroll:has(.plan-addons-layout)
+  .plan-step {
+    padding: 15px;
+  }
+
+}
+
+@media (max-width: 420px) {
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group:first-child
+  .plan-addon-options,
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group:last-child
+  .plan-addon-options {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+  }
+
+}
+
+.strategy-sidebar .strategy-change-time {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  width: 100%;
+  margin: 14px 0 0;
+  padding: 12px 10px;
+
+  background: #9333EA0D;
+  border: 1px solid #9333EA50;
+  border-radius: 10px;
+
+  color: #C084FC;
+  font-size: 12px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: all .25s ease;
+}
+
+.strategy-sidebar .strategy-change-time:hover {
+  background: #9333EA20;
+  border-color: #9333EA;
+}
+
+.strategy-sidebar .strategy-change-time span {
+  font-size: 17px;
+}
+
+.strategy-booking-modal[data-theme="light"]
+.strategy-sidebar .strategy-change-time {
+  color: #8525CE;
+  background: #9333EA08;
+  border-color: #8525CE50;
+}
+
+.strategy-sidebar .strategy-change-time:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* =========================================
+   STEP 7 - FULL WIDTH ADD-ONS FIX
+========================================= */
+
+.plan-question-scroll:has(.plan-addons-layout)
+.plan-step {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  padding: 18px;
+}
+
+.plan-question-scroll:has(.plan-addons-layout)
+.plan-step h2 {
+  margin: 0 0 6px;
+}
+
+.plan-question-scroll:has(.plan-addons-layout)
+.plan-step > p {
+  margin: 5px 0 12px;
+}
+
+
+/* FULL WIDTH MAIN LAYOUT */
+
+.plan-question-scroll .plan-addons-layout {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+
+  flex: 1;
+  width: 100% !important;
+  max-width: none !important;
+
+  gap: 12px;
+  margin: 0;
+}
+
+
+/* BOTH SECTIONS FULL WIDTH */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch !important;
+
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+
+/* SHORT FORM SECTION */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:first-child {
+  flex: 2;
+}
+
+
+/* THUMBNAILS SECTION */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:last-child {
+  flex: 1;
+
+  border-left: none !important;
+  border-top: 1px solid #9333EA35;
+
+  padding-left: 0 !important;
+  padding-top: 12px;
+}
+
+
+/* SECTION HEADINGS */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group h3 {
+  font-size: 15px;
+  margin: 0 0 4px;
+}
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group > p {
+  font-size: 11px;
+  line-height: 1.4;
+  min-height: 0;
+  margin: 0 0 9px;
+}
+
+
+/* FULL WIDTH CARDS GRID */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group .plan-addon-options {
+  display: grid !important;
+
+  grid-template-columns:
+    repeat(4, minmax(0, 1fr)) !important;
+
+  width: 100% !important;
+  max-width: none !important;
+
+  align-items: stretch;
+  justify-items: stretch;
+
+  flex: 1;
+  gap: 8px;
+  margin: 0;
+}
+
+
+/* SHORTS - TWO ROWS */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:first-child
+.plan-addon-options {
+  grid-template-rows:
+    repeat(2, minmax(58px, 1fr));
+}
+
+
+/* THUMBNAILS - SINGLE ROW */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:last-child
+.plan-addon-options {
+  grid-template-rows: minmax(70px, 1fr);
+}
+
+
+/* REMOVE FIXED CARD WIDTH */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+
+  height: 100%;
+  min-height: 0 !important;
+
+  display: flex;
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  padding: 6px 8px;
+  gap: 3px;
+
+  box-sizing: border-box;
+  border-radius: 11px;
+}
+
+
+/* CARD TEXT */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button b {
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button small {
+  font-size: 10px;
+  line-height: 1.2;
+}
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-price {
+  font-size: 14px;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-quantity {
+  font-size: 9px !important;
+}
+
+
+/* LIGHT MODE */
+
+.site-shell[data-theme="light"]
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:last-child {
+  border-top-color: #8525CE40;
+}
+
+
+/* SMALL HEIGHT DESKTOP */
+
+@media (min-width: 769px) and (max-height: 800px) {
+
+  .plan-question-scroll:has(.plan-addons-layout)
+  .plan-step {
+    padding: 14px;
+  }
+
+  .plan-question-scroll .plan-addons-layout {
+    gap: 8px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group:last-child {
+    padding-top: 8px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-options {
+    gap: 6px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-options button {
+    padding: 5px;
+    gap: 2px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-options button b {
+    font-size: 17px;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-price {
+    font-size: 13px;
+  }
+
+}
+
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 768px) {
+
+  .plan-question-scroll:has(.plan-addons-layout)
+  .plan-step {
+    min-height: auto;
+  }
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-options button {
+    min-height: 75px !important;
+  }
+
+}
+
+@media (max-width: 480px) {
+
+  .plan-question-scroll .plan-addons-layout
+  .plan-addon-group .plan-addon-options {
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr)) !important;
+
+    grid-template-rows: none;
+    grid-auto-rows: minmax(75px, auto);
+  }
+
+}
+
+/* STEP 7 - BIGGER ADD-ON CARDS */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:first-child
+.plan-addon-options {
+  grid-template-rows: repeat(2, minmax(82px, 1fr));
+}
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-group:last-child
+.plan-addon-options {
+  grid-template-rows: minmax(92px, 1fr);
+}
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button {
+  min-height: 82px !important;
+  padding: 10px 8px;
+  gap: 5px;
+  border-radius: 12px;
+}
+
+/* Quantity text */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button b {
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+/* Description */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-options button small {
+  font-size: 11px;
+}
+
+/* Price */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-price {
+  font-size: 16px;
+  margin-top: 3px;
+}
+
+/* Thumbnail quantity */
+
+.plan-question-scroll .plan-addons-layout
+.plan-addon-quantity {
+  font-size: 10px !important;
+}
+
+/* =========================================
+   TESTIMONIALS - PREMIUM PURPLE GRADIENT
+========================================= */
+
+/* Main testimonial card */
+
+.testimonials-section .featured-testimonial-card {
+  background: linear-gradient(
+    135deg,
+    #D8B4FE 0%,
+    #B66AF2 45%,
+    #9333EA 100%
+  );
+
+  border: 1px solid #D8B4FE90;
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF35,
+    0 8px 25px #9333EA12;
+
+  color: #21152F;
+}
+
+
+/* Main review text */
+
+.testimonials-section .featured-testimonial-review {
+  color: #21152F;
+}
+
+.testimonials-section .featured-testimonial-label {
+  color: #38204D;
+}
+
+.testimonials-section .featured-testimonial-stars {
+  color: #21152F;
+}
+
+.testimonials-section .featured-empty-stars {
+  color: #21152F35;
+}
+
+
+/* Background quotation mark */
+
+.testimonials-section .featured-background-quote {
+  color: #21152F;
+  opacity: .10;
+}
+
+
+/* Client name and role */
+
+.testimonials-section .featured-client-info h3 {
+  color: #21152F;
+}
+
+.testimonials-section .featured-client-info span {
+  color: #38204D;
+}
+
+
+/* Main client avatar */
+
+.testimonials-section .featured-client-avatar {
+  background: #21152F;
+  color: #FFFFFF;
+  border: 1px solid #21152F50;
+}
+
+
+/* Counter */
+
+.testimonials-section .featured-testimonial-counter {
+  color: #21152F;
+}
+
+
+/* =========================================
+   RIGHT SIDE CLIENT CARDS
+========================================= */
+
+.testimonials-section .featured-client-button {
+  background: linear-gradient(
+    120deg,
+    #342044,
+    #21152F
+  );
+
+  border: 1px solid #A855F740;
+
+  transition:
+    background .3s ease,
+    border-color .3s ease,
+    transform .3s ease;
+}
+
+.testimonials-section .featured-side-avatar {
+  background: #A855F725;
+  border: 1px solid #C084FC45;
+  color: #E9D5FF;
+}
+
+.testimonials-section .featured-side-info h4 {
+  color: #FFFFFF;
+}
+
+.testimonials-section .featured-side-info span {
+  color: #B5A3C5;
+}
+
+.testimonials-section .featured-client-arrow {
+  color: #C084FC;
+}
+
+
+/* Instagram-style hover */
+
+.testimonials-section .featured-client-button:hover {
+  background: linear-gradient(
+    135deg,
+    #D8B4FE,
+    #B66AF2,
+    #9333EA
+  );
+
+  border-color: #D8B4FE;
+}
+
+.testimonials-section
+.featured-client-button:hover
+.featured-side-info h4,
+
+.testimonials-section
+.featured-client-button:hover
+.featured-side-info span,
+
+.testimonials-section
+.featured-client-button:hover
+.featured-client-arrow {
+  color: #21152F;
+}
+
+.testimonials-section
+.featured-client-button:hover
+.featured-side-avatar {
+  background: #21152F;
+  color: #FFFFFF;
+}
+
+
+/* =========================================
+   LIGHT MODE
+========================================= */
+
+.site-shell[data-theme="light"]
+.testimonials-section .featured-client-button:not(:hover) {
+  background: linear-gradient(
+    120deg,
+    #F3E8FF,
+    #E9D5FF
+  );
+
+  border-color: #9333EA40;
+}
+
+.site-shell[data-theme="light"]
+.testimonials-section
+.featured-client-button:not(:hover)
+.featured-side-info h4 {
+  color: #21152F;
+}
+
+.site-shell[data-theme="light"]
+.testimonials-section
+.featured-client-button:not(:hover)
+.featured-side-info span {
+  color: #634875;
+}
+
+.site-shell[data-theme="light"]
+.testimonials-section
+.featured-client-button:not(:hover)
+.featured-side-avatar {
+  color: #8525CE;
+}
+
+/* =========================================
+   CUSTOM PLAN - GRADIENT PRICE BOX
+========================================= */
+
+.plan-pricing-panel .plan-pricing-total,
+.site-shell[data-theme="light"]
+.plan-pricing-panel .plan-pricing-total {
+
+  background: linear-gradient(
+    135deg,
+    #D8B4FE 0%,
+    #B66AF2 45%,
+    #9333EA 100%
+  );
+
+  border: 1px solid #D8B4FE90;
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF40,
+    0 6px 20px #9333EA15;
+
+  color: #21152F;
+}
+
+
+/* Estimated price heading */
+
+.plan-pricing-panel .plan-pricing-total > span {
+  color: #21152F;
+  font-weight: 500;
+}
+
+
+/* Main price */
+
+.plan-pricing-panel .plan-pricing-total > strong {
+  color: #21152F;
+  font-weight: 800;
+}
+
+
+/* Bottom description */
+
+.plan-pricing-panel .plan-pricing-total > small {
+  color: #38204D;
+}
+
+
+/* Discount and savings */
+
+.plan-pricing-panel .plan-pricing-savings,
+.site-shell[data-theme="light"]
+.plan-pricing-panel .plan-pricing-savings {
+  color: #21152F;
+  font-weight: 700;
+}
+
+/* =========================================
+   TESTIMONIALS - PREMIUM GLOW & ANIMATION
+========================================= */
+
+.testimonials-section .featured-testimonial-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background: linear-gradient(
+    135deg,
+    #D8B4FE 0%,
+    #C084FC 25%,
+    #A855F7 65%,
+    #9333EA 100%
+  );
+
+  border: 1px solid #E9D5FF90;
+
+  box-shadow:
+    0 0 25px #9333EA25,
+    0 0 55px #9333EA15,
+    inset 0 1px 0 #FFFFFF70,
+    inset 0 0 25px #FFFFFF12;
+
+  animation: premiumTestimonialEnter .65s
+    cubic-bezier(.22, 1, .36, 1) both;
+
+  transition:
+    box-shadow .4s ease,
+    border-color .4s ease;
+}
+
+
+/* SOFT GLOW */
+
+.testimonials-section .featured-testimonial-card:hover {
+  border-color: #E9D5FF;
+
+  box-shadow:
+    0 0 30px #A855F740,
+    0 0 65px #9333EA25,
+    inset 0 1px 0 #FFFFFF80;
+}
+
+
+/* GLASS LIGHT REFLECTION */
+
+.testimonials-section .featured-testimonial-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+
+  background: radial-gradient(
+    ellipse at top left,
+    #FFFFFF40,
+    transparent 65%
+  );
+}
+
+
+/* SMOOTH SHINE ON EVERY CHANGE */
+
+.testimonials-section .featured-testimonial-card::after {
+  content: "";
+  position: absolute;
+
+  top: -50%;
+  left: -80%;
+  width: 45%;
+  height: 200%;
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #FFFFFF20,
+    transparent
+  );
+
+  transform: rotate(25deg);
+  pointer-events: none;
+
+  animation: premiumTestimonialShine 1.4s
+    ease-out both;
+}
+
+
+/* MAIN CARD ENTRY ANIMATION */
+
+@keyframes premiumTestimonialEnter {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+
+/* GLASS SHINE ANIMATION */
+
+@keyframes premiumTestimonialShine {
+  0% {
+    left: -80%;
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    left: 140%;
+    opacity: 0;
+  }
+}
+
+
+/* REVIEW CONTENT ANIMATION */
+
+.testimonials-section .featured-testimonial-review {
+  animation: premiumReviewText .7s
+    cubic-bezier(.22, 1, .36, 1) both;
+
+  animation-delay: .08s;
+}
+
+.testimonials-section .featured-client-profile {
+  animation: premiumReviewText .7s
+    cubic-bezier(.22, 1, .36, 1) both;
+
+  animation-delay: .15s;
+}
+
+@keyframes premiumReviewText {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* RIGHT SIDE CLIENT CARDS */
+
+.testimonials-section .featured-client-button {
+  transition:
+    background .35s ease,
+    transform .35s ease,
+    border-color .35s ease,
+    box-shadow .35s ease;
+}
+
+.testimonials-section .featured-client-button:hover {
+  transform: translateX(-5px);
+
+  background: linear-gradient(
+    135deg,
+    #D8B4FE,
+    #B66AF2,
+    #9333EA
+  );
+
+  border-color: #D8B4FE;
+
+  box-shadow:
+    0 0 20px #A855F735,
+    inset 0 1px 0 #FFFFFF40;
+}
+
+.testimonials-section .featured-client-button:active {
+  transform: translateX(-3px) scale(.98);
+}
+
+
+/* NAVIGATION ARROWS */
+
+.testimonials-section .featured-nav-button {
+  transition: all .3s ease;
+}
+
+.testimonials-section .featured-nav-button:hover {
+  background: #9333EA;
+  border-color: #C084FC;
+  color: #FFFFFF;
+
+  box-shadow: 0 0 18px #9333EA50;
+}
+
+
+/* REDUCED MOTION SUPPORT */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .testimonials-section .featured-testimonial-card,
+  .testimonials-section .featured-testimonial-card::after,
+  .testimonials-section .featured-testimonial-review,
+  .testimonials-section .featured-client-profile {
+    animation: none;
+  }
+
+  .testimonials-section .featured-client-button {
+    transition: none;
+  }
+
+}
+
+/* MAIN TESTIMONIAL SMOOTH SLIDE */
+
+.testimonials-section .featured-testimonial-card {
+  animation: testimonialSmoothEntry 0.8s
+    cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes testimonialSmoothEntry {
+
+  0% {
+    opacity: 0;
+    transform: translateX(55px) scale(0.97);
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .testimonials-section .featured-testimonial-card {
+    animation: none;
+  }
+}
+
+/* =========================================
+   TESTIMONIAL - PREMIUM SPOTLIGHT EFFECT
+========================================= */
+
+.testimonials-section .testimonial-spotlight {
+  --spotlight-x: 50%;
+  --spotlight-y: 50%;
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  background: linear-gradient(
+    135deg,
+    #2B1D3D 0%,
+    #21152F 45%,
+    #171020 100%
+  );
+
+  border: 1px solid #C084FC45;
+
+  box-shadow:
+    0 10px 35px #00000020,
+    inset 0 1px 0 #FFFFFF15;
+
+  color: #FFFFFF;
+
+  transition:
+    border-color .4s ease,
+    box-shadow .4s ease;
+}
+
+
+/* MOUSE FOLLOW SPOTLIGHT */
+
+.testimonials-section .testimonial-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+
+  background: radial-gradient(
+    300px circle at
+    var(--spotlight-x)
+    var(--spotlight-y),
+
+    #C084FC35 0%,
+    #A855F720 35%,
+    #9333EA08 65%,
+    transparent 100%
+  );
+
+  opacity: 0;
+  transition: opacity .4s ease;
+
+  pointer-events: none;
+  z-index: -1;
+}
+
+.testimonials-section .testimonial-spotlight:hover::before {
+  opacity: 1;
+}
+
+
+/* PREMIUM BORDER GLOW */
+
+.testimonials-section .testimonial-spotlight:hover {
+  border-color: #C084FC90;
+
+  box-shadow:
+    0 0 30px #9333EA20,
+    0 10px 40px #00000025,
+    inset 0 1px 0 #FFFFFF25;
+}
+
+
+/* SOFT GLASS REFLECTION */
+
+.testimonials-section .testimonial-spotlight::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #E9D5FF15,
+    transparent
+  );
+}
+
+
+/* REVIEW TEXT */
+
+.testimonials-section .testimonial-spotlight
+.featured-testimonial-review {
+  color: #F8F4FF;
+}
+
+
+/* CLIENT EXPERIENCE LABEL */
+
+.testimonials-section .testimonial-spotlight
+.featured-testimonial-label {
+  color: #C084FC;
+}
+
+
+/* STARS */
+
+.testimonials-section .testimonial-spotlight
+.featured-testimonial-stars {
+  color: #D8B4FE;
+}
+
+.testimonials-section .testimonial-spotlight
+.featured-empty-stars {
+  color: #C084FC30;
+}
+
+
+/* BACKGROUND QUOTATION MARK */
+
+.testimonials-section .testimonial-spotlight
+.featured-background-quote {
+  color: #C084FC;
+  opacity: .08;
+}
+
+
+/* CLIENT AVATAR */
+
+.testimonials-section .testimonial-spotlight
+.featured-client-avatar {
+  background: #A855F725;
+  border: 1px solid #C084FC50;
+  color: #E9D5FF;
+}
+
+
+/* CLIENT DETAILS */
+
+.testimonials-section .testimonial-spotlight
+.featured-client-info h3 {
+  color: #FFFFFF;
+}
+
+.testimonials-section .testimonial-spotlight
+.featured-client-info span {
+  color: #B5A3C5;
+}
+
+
+/* COUNTER */
+
+.testimonials-section .testimonial-spotlight
+.featured-testimonial-counter {
+  color: #C5A5E5;
+}
+
+
+/* LIGHT MODE */
+
+.site-shell[data-theme="light"]
+.testimonials-section .testimonial-spotlight {
+  background: linear-gradient(
+    135deg,
+    #FFFFFF,
+    #F3E8FF,
+    #EDE0FA
+  );
+
+  border-color: #9333EA40;
+  color: #21152F;
+}
+
+.site-shell[data-theme="light"]
+.testimonial-spotlight .featured-testimonial-review,
+
+.site-shell[data-theme="light"]
+.testimonial-spotlight .featured-client-info h3 {
+  color: #21152F;
+}
+
+.site-shell[data-theme="light"]
+.testimonial-spotlight .featured-client-info span {
+  color: #71677D;
+}
+
+.site-shell[data-theme="light"]
+.testimonial-spotlight .featured-testimonial-label,
+
+.site-shell[data-theme="light"]
+.testimonial-spotlight .featured-testimonial-stars,
+
+.site-shell[data-theme="light"]
+.testimonial-spotlight .featured-testimonial-counter,
+
+.site-shell[data-theme="light"]
+.testimonial-spotlight .featured-client-avatar {
+  color: #8525CE;
+}
+
+
+/* TOUCH DEVICES & REDUCED MOTION */
+
+@media (hover: none), (prefers-reduced-motion: reduce) {
+
+  .testimonials-section .testimonial-spotlight::before {
+    display: none;
+  }
+
+}
+
+/* WHY CHOOSE US - FINAL PURPLE SHADE */
+
+#why-choose-us.why-premium-section,
+.site-shell[data-theme="light"]
+#why-choose-us.why-premium-section {
+
+  background: linear-gradient(
+    180deg,
+    #100B19 0%,
+    #1A1028 40%,
+    #2D1944 75%,
+    #48216A 100%
+  );
+
+  border: 1px solid #A855F745;
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF10;
+}
+
+
+/* DARK GLASS CARDS */
+
+#why-choose-us .why-premium-card {
+
+  background: rgba(23, 16, 32, 0.82);
+
+  border: 1px solid #C084FC30;
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF12,
+    0 5px 20px #00000015;
+}
+
+
+/* ACTIVE AND HOVER CARD */
+
+#why-choose-us
+.why-premium-step:hover .why-premium-card,
+
+#why-choose-us
+.why-premium-step.active .why-premium-card,
+
+#why-choose-us
+.why-premium-step:focus-visible .why-premium-card {
+
+  background: rgba(33, 21, 47, 0.90);
+
+  border-color: #C084FC80;
+
+  box-shadow:
+    0 0 20px #9333EA20,
+    inset 0 1px 0 #FFFFFF20;
+}
+
+
+/* ICON BOX */
+
+#why-choose-us .why-premium-icon {
+
+  background: linear-gradient(
+    145deg,
+    #51346D,
+    #30203F
+  );
+
+  border: 1px solid #C084FC40;
+
+  color: #FFFFFF;
+}
+
+
+/* CARD TEXT */
+
+#why-choose-us .why-premium-card strong {
+  color: #FFFFFF;
+}
+
+#why-choose-us .why-card-description {
+  color: #C5B5D6;
+}
+
+/* =========================================
+   WHY CHOOSE US - PREMIUM LIGHT MODE
+========================================= */
+
+
+/* OUTER BACKGROUND GRADIENT */
+
+.site-shell[data-theme="light"]
+#why-choose-us.why-premium-section {
+
+  background: linear-gradient(
+    180deg,
+    #FFFFFF 0%,
+    #F5EDFC 40%,
+    #E9D5FF 75%,
+    #C084FC 100%
+  );
+
+  border: 1px solid #9333EA50;
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF90,
+    0 8px 30px #9333EA08;
+}
+
+
+/* WHITE TRANSPARENT GLASS CARDS */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-card {
+
+  background: linear-gradient(
+    145deg,
+    #FFFFFFD9,
+    #F5EDFCBF
+  );
+
+  border: 1px solid #9333EA45;
+
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF90,
+    0 5px 20px #8525CE10;
+
+  color: #21152F;
+}
+
+
+/* ACTIVE AND HOVER CARDS */
+
+.site-shell[data-theme="light"]
+#why-choose-us
+.why-premium-step:hover .why-premium-card,
+
+.site-shell[data-theme="light"]
+#why-choose-us
+.why-premium-step.active .why-premium-card,
+
+.site-shell[data-theme="light"]
+#why-choose-us
+.why-premium-step:focus-visible .why-premium-card {
+
+  background: linear-gradient(
+    145deg,
+    #FFFFFFF2,
+    #F3E8FFE6
+  );
+
+  border-color: #9333EA90;
+
+  box-shadow:
+    0 0 22px #9333EA20,
+    inset 0 1px 0 #FFFFFF;
+}
+
+
+/* GLASS REFLECTION */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-card::before {
+
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #9333EA45,
+    transparent
+  );
+
+  box-shadow: none;
+}
+
+
+/* ICON BACKGROUND */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-icon {
+
+  background: linear-gradient(
+    145deg,
+    #F3E8FF,
+    #D8B4FE
+  );
+
+  border: 1px solid #9333EA45;
+
+  color: #8525CE;
+
+  box-shadow:
+    inset 0 1px 0 #FFFFFF90,
+    0 4px 12px #9333EA10;
+}
+
+
+/* DARK PURPLE ICONS */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-icon svg {
+
+  color: #8525CE;
+  stroke: currentColor;
+  stroke-width: 1.8;
+
+  filter: none;
+}
+
+
+/* MAIN SECTION HEADING */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-heading h2 {
+
+  color: #21152F;
+}
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-heading h2 span {
+
+  background: linear-gradient(
+    90deg,
+    #9333EA,
+    #7E22CE
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+
+/* DESCRIPTION */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-heading p {
+
+  color: #71677D;
+}
+
+
+/* CARD TEXT */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-card strong {
+
+  color: #21152F;
+}
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-card-description {
+
+  color: #71677D;
+}
+
+
+/* WHY WORK WITH US LABEL */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-premium-label {
+
+  background: #F3E8FF;
+  border-color: #9333EA45;
+  color: #8525CE;
+}
+
+
+/* TIMELINE NUMBERS */
+
+.site-shell[data-theme="light"]
+#why-choose-us .why-timeline-number {
+
+  background: #F3E8FF;
+  border-color: #9333EA60;
+  color: #8525CE;
+}
+
+
+/* ACTIVE TIMELINE NUMBERS */
+
+.site-shell[data-theme="light"]
+#why-choose-us
+.why-premium-step.passed .why-timeline-number,
+
+.site-shell[data-theme="light"]
+#why-choose-us
+.why-premium-step.active .why-timeline-number {
+
+  background: linear-gradient(
+    135deg,
+    #C084FC,
+    #9333EA
+  );
+
+  color: #FFFFFF;
+}
+
+/* =========================================
+   FOOTER - PREMIUM BRAND WATERMARK
+========================================= */
+
+.prime-footer-watermark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  gap: 4px;
+  margin: 15px auto 18px;
+
+  background: none;
+  -webkit-text-fill-color: initial;
+
+  text-align: center;
+}
+
+
+/* PRIMEDIT */
+
+.prime-watermark-name {
+  display: block;
+
+  font-size: clamp(45px, 10vw, 145px);
+  font-weight: 900;
+  line-height: .95;
+  letter-spacing: -0.05em;
+
+  background: linear-gradient(
+    180deg,
+    #79529C90,
+    #39234F40
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+
+/* PRODUCTIONS */
+
+.prime-watermark-subtitle {
+  display: block;
+
+  font-size: clamp(10px, 1.8vw, 25px);
+  font-weight: 600;
+  line-height: 1.3;
+
+  letter-spacing: .55em;
+  padding-left: .55em;
+
+  color: #79529C90;
+  -webkit-text-fill-color: currentColor;
+}
+
+
+/* LIGHT MODE */
+
+.site-shell[data-theme="light"]
+.prime-watermark-name {
+
+  background: linear-gradient(
+    180deg,
+    #9333EA60,
+    #9333EA15
+  );
+
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.site-shell[data-theme="light"]
+.prime-watermark-subtitle {
+  color: #8525CE70;
+}
+
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+  .prime-footer-watermark {
+    gap: 6px;
+    margin: 18px auto;
+  }
+
+  .prime-watermark-name {
+    font-size: clamp(38px, 12vw, 70px);
+  }
+
+  .prime-watermark-subtitle {
+    font-size: 10px;
+    letter-spacing: .4em;
+    padding-left: .4em;
+  }
+
+}
+
+/* SERVICE REDIRECT SCROLL SPACING */
+
+#work,
+#thumbs {
+  scroll-margin-top: 110px;
+}
+
+@media (max-width: 600px) {
+  #work,
+  #thumbs {
+    scroll-margin-top: 85px;
+  }
+}
