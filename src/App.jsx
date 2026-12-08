@@ -1005,35 +1005,75 @@ function getPhoneCountry(timeZone) {
               Your time zone
             </label>
 
-            <select
-              id="strategy-zone"
-              value={zone}
-              disabled={step !== 1}
-              onChange={(event) =>
-                changeZone(event.target.value)
-              }
+            <details
+              className="strategy-custom-zone"
+              key={`${zone}-${step}`}
+              onToggle={(event) => {
+                if (step !== 1) {
+                  event.currentTarget.open = false
+                }
+              }}
             >
+              <summary
+    id="strategy-zone"
+    aria-disabled={step !== 1}
+    onClick={(event) => {
+      if (step !== 1) event.preventDefault()
+    }}
+  >
+    <span>
+      {zones.find(([value]) => value === zone)?.[1]
+        || zone.replaceAll('_', ' ')}
+    </span>
 
-              {!zones.some(
-                ([value]) => value === zone
-              ) && (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  </summary>
 
-                <option value={zone}>
-                  {zone.replaceAll('_', ' ')}
-                </option>
+  <div
+    className="strategy-zone-options"
+    data-lenis-prevent
+  >
+    {[
+      ...(!zones.some(([value]) => value === zone)
+        ? [[zone, zone.replaceAll('_', ' ')]]
+        : []),
+      ...zones
+    ].map(([value, label]) => (
+      <button
+        type="button"
+        key={value}
+        disabled={step !== 1}
+        className={`strategy-zone-option ${
+          zone === value ? 'selected' : ''
+        }`}
+        aria-pressed={zone === value}
+        onClick={(event) => {
+          const dropdown = event.currentTarget.closest('details')
 
-              )}
+          setTimeout(() => {
+            changeZone(value)
+            dropdown.open = false
+          }, 180)
+                  }}
+      >
+        <span>{label}</span>
 
-              {zones.map(([value, label]) => (
-
-                <option key={value} value={value}>
-                  {label}
-                </option>
-
-              ))}
-
-            </select>
-
+        {zone === value && (
+          <span className="strategy-zone-check">✓</span>
+        )}
+      </button>
+    ))}
+  </div>
+</details>
           </div>
 
           {selectedBooking && (
