@@ -638,6 +638,294 @@ app.get('/api/admin/site-content/:key', authenticate, async (req, res) => {
   }
 });
 
+// ========================================
+// RENAME CATEGORY WITH LINKED ITEMS
+// ========================================
+
+app.put(
+  '/api/admin/categories/:key/rename',
+  authenticate,
+  async (req, res) => {
+
+    const tables = {
+      project_categories: 'projects',
+      thumbnail_categories: 'thumbnails'
+    };
+
+    const table = tables[req.params.key];
+
+    const { format, oldName, newName } = req.body;
+
+    if (
+      !table ||
+      !['short', 'long'].includes(format) ||
+      typeof oldName !== 'string' ||
+      typeof newName !== 'string'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid category details'
+      });
+    }
+
+    const name = newName.trim();
+
+    if (
+      !oldName.trim() ||
+      !name ||
+      name.length > 100 ||
+      name.toLowerCase() === 'all'
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid category name'
+      });
+    }
+
+    let connection;
+
+    try {
+      connection = await pool.getConnection();
+
+      await connection.beginTransaction();
+
+      const [rows] = await connection.execute(
+        `SELECT content
+         FROM site_content
+         WHERE section_key = ?
+         FOR UPDATE`,
+        [req.params.key]
+      );
+
+      if (!rows.length) {
+        throw new Error('Category settings not found');
+      }
+
+      const content =
+        typeof rows[0].content === 'string'
+          ? JSON.parse(rows[0].content)
+          : rows[0].content;
+
+      const categories = content[format] || [];
+
+      const [items] = await connection.execute(
+        `SELECT DISTINCT niche
+         FROM ${table}
+         WHERE format = ?`,
+        [format]
+      );
+
+      const existing = [
+        ...categories,
+        ...items.map(item => item.niche).filter(Boolean)
+      ];
+
+      const duplicate = existing.some(
+        category =>
+          category.toLowerCase() === name.toLowerCase() &&
+          category.toLowerCase() !== oldName.toLowerCase()
+      );
+
+      if (duplicate) {
+        await connection.rollback();
+
+        return res.status(409).json({
+          success: false,
+          message: 'This category already exists'
+        });
+      }
+
+      const found = existing.some(
+        category =>
+          category.toLowerCase() === oldName.toLowerCase()
+      );
+
+      if (!found) {
+        await connection.rollback();
+
+        return res.status(404).json({
+          success: false,
+          message: 'Category not found'
+        });
+      }
+
+      const updatedCategories = categories.filter(
+        category =>
+          category.toLowerCase() !== oldName.toLowerCase()
+      );
+
+      updatedCategories.push(name);
+
+      content[format] = [...new Set(updatedCategories)];
+
+      const [updatedItems] = await connection.execute(
+        `UPDATE ${table}
+         SET niche = ?
+         WHERE format = ?
+         AND LOWER(niche) = LOWER(?)`,
+        [name, format, oldName]
+      );
+
+      await connection.execute(
+        `UPDATE site_content
+         SET content = ?
+         WHERE section_key = ?`,
+        [JSON.stringify(content), req.params.key]
+      );
+
+      await connection.commit();
+
+      return res.json({
+        success: true,
+        message: 'Category renamed successfully',
+        data: content,
+        updatedItems: updatedItems.affectedRows
+      });
+
+    } catch (error) {
+
+      if (connection) {
+        await connection.rollback();
+      }
+
+      console.error('CATEGORY RENAME ERROR:', error);
+
+      return res.status(500).json({
+        success: false,
+        message: 'Unable to rename category'
+      });
+
+    } finally {
+
+      if (connection) {
+        connection.release();
+      }
+
+    }
+  }
+);
+
+// ========================================
+// SAFE DELETE CATEGORY
+// ========================================
+
+app.delete(
+  '/api/admin/categories/:key',
+  authenticate,
+  async (req, res) => {
+
+    const tables = {
+      project_categories: 'projects',
+      thumbnail_categories: 'thumbnails'
+    };
+
+    const table = tables[req.params.key];
+
+    const { format, name } = req.body || {};
+
+    if (
+      !Object.hasOwn(tables, req.params.key) ||
+      !['short', 'long'].includes(format) ||
+      typeof name !== 'string' ||
+      !name.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid category details'
+      });
+    }
+
+    let connection;
+
+    try {
+      connection = await pool.getConnection();
+
+      await connection.beginTransaction();
+
+      const [rows] = await connection.execute(
+        `SELECT content
+         FROM site_content
+         WHERE section_key = ?
+         FOR UPDATE`,
+        [req.params.key]
+      );
+
+      if (!rows.length) {
+        await connection.rollback();
+
+        return res.status(404).json({
+          success: false,
+          message: 'Category settings not found'
+        });
+      }
+
+      const [items] = await connection.execute(
+        `SELECT COUNT(*) AS total
+         FROM ${table}
+         WHERE format = ?
+         AND LOWER(niche) = LOWER(?)`,
+        [format, name.trim()]
+      );
+
+      if (Number(items[0].total) > 0) {
+        await connection.rollback();
+
+        return res.status(409).json({
+          success: false,
+          message:
+            'This category contains existing items. Move them before deleting.'
+        });
+      }
+
+      const content =
+        typeof rows[0].content === 'string'
+          ? JSON.parse(rows[0].content)
+          : rows[0].content;
+
+      content[format] = (content[format] || []).filter(
+        category =>
+          category.toLowerCase() !==
+          name.trim().toLowerCase()
+      );
+
+      await connection.execute(
+        `UPDATE site_content
+         SET content = ?
+         WHERE section_key = ?`,
+        [JSON.stringify(content), req.params.key]
+      );
+
+      await connection.commit();
+
+      return res.json({
+        success: true,
+        message: 'Category deleted successfully',
+        data: content
+      });
+
+    } catch (error) {
+
+      if (connection) {
+        await connection.rollback();
+      }
+
+      console.error('CATEGORY DELETE ERROR:', error);
+
+      return res.status(500).json({
+        success: false,
+        message: 'Unable to delete category'
+      });
+
+    } finally {
+
+      if (connection) {
+        connection.release();
+      }
+
+    }
+  }
+);
+
 app.put('/api/admin/site-content/:key', authenticate, async (req, res) => {
   try {
     const { content } = req.body;

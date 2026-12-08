@@ -9,8 +9,8 @@ const SECTIONS = {
     singular: 'Project',
     description: 'Manage short-form and long-form video projects.',
     fields: [
-      ['niche', 'Category'],
-      ['format', 'Format (short / long)'],
+      ['niche', 'Category', 'category'],
+      ['format', 'Format (short / long)', 'select'],
       ['title', 'Project title'],
       ['description', 'Description', 'textarea'],
       ['icon', 'Icon / Emoji'],
@@ -28,7 +28,7 @@ const SECTIONS = {
     singular: 'Thumbnail',
     description: 'Manage your final thumbnail designs.',
     fields: [
-      ['niche', 'Category'],
+      ['niche', 'Category', 'category'],
       ['format', 'Format (short / long)', 'select'],
       ['image_url', 'Final Thumbnail', 'upload'],
       ['sort_order', 'Display order', 'number'],
@@ -1136,6 +1136,33 @@ export default function Admin({ onExit }) {
   const [thumbnailFormatFilter, setThumbnailFormatFilter] = useState('all')
   const [uploading, setUploading] = useState('')
 
+  const [categoryData, setCategoryData] = useState({
+  short: [],
+  long: [],
+})
+
+const [categoryReady, setCategoryReady] = useState(false)
+
+const [categorySaving, setCategorySaving] = useState(false)
+
+const [categoryModal, setCategoryModal] = useState({
+  open: false,
+  mode: 'add',
+  format: 'short',
+  oldName: '',
+  name: '',
+})
+
+const [categoryModalError, setCategoryModalError] =
+  useState('')
+
+const categoryKey =
+  active === 'projects'
+    ? 'project_categories'
+    : active === 'thumbnails'
+      ? 'thumbnail_categories'
+      : null
+
   const authHeaders = useMemo(
     () => ({
       Authorization: `Bearer ${token}`,
@@ -1170,6 +1197,304 @@ export default function Admin({ onExit }) {
     return result
   }, [authHeaders])
 
+  // LOAD DYNAMIC CATEGORIES
+
+useEffect(() => {
+  setCategoryReady(false)
+  setCategoryData({ short: [], long: [] })
+
+  if (!token || !categoryKey) return
+
+  let mounted = true
+
+  request(`/api/admin/site-content/${categoryKey}`)
+    .then((result) => {
+      const raw = result.data?.content
+
+      const content =
+        typeof raw === 'string'
+          ? JSON.parse(raw)
+          : raw
+
+      if (mounted) {
+        setCategoryData({
+          short: content?.short || [],
+          long: content?.long || [],
+        })
+
+        setCategoryReady(true)
+      }
+    })
+    .catch((err) => {
+      if (mounted) setError(err.message)
+    })
+
+  return () => {
+    mounted = false
+  }
+}, [token, categoryKey, request])
+
+
+// GET CATEGORY OPTIONS
+
+function getCategoryOptions(selectedFormat) {
+  const existing = (data[active] || [])
+    .filter((item) => item.format === selectedFormat)
+    .map((item) => item.niche)
+    .filter(Boolean)
+
+  return [
+    ...new Set([
+      ...(categoryData[selectedFormat] || []),
+      ...existing,
+    ]),
+  ]
+}
+
+
+// OPEN ADD CATEGORY MODAL
+
+function addCategory(selectedFormat) {
+  if (!categoryKey || !categoryReady || categorySaving) return
+
+  setCategoryModalError('')
+
+  setCategoryModal({
+    open: true,
+    mode: 'add',
+    format: selectedFormat,
+    oldName: '',
+    name: '',
+  })
+}
+
+
+// OPEN EDIT CATEGORY MODAL
+
+function editCategory(selectedFormat, categoryName) {
+  if (!categoryReady || categorySaving) return
+
+  setCategoryModalError('')
+
+  setCategoryModal({
+    open: true,
+    mode: 'edit',
+    format: selectedFormat,
+    oldName: categoryName,
+    name: categoryName,
+  })
+}
+
+
+// OPEN DELETE CATEGORY MODAL
+
+function deleteCategory(selectedFormat, categoryName) {
+  if (!categoryReady || categorySaving) return
+
+  setCategoryModalError('')
+
+  setCategoryModal({
+    open: true,
+    mode: 'delete',
+    format: selectedFormat,
+    oldName: categoryName,
+    name: categoryName,
+  })
+}
+
+
+// CLOSE CATEGORY MODAL
+
+function closeCategoryModal() {
+  if (categorySaving) return
+
+  setCategoryModalError('')
+
+  setCategoryModal({
+    open: false,
+    mode: 'add',
+    format: 'short',
+    oldName: '',
+    name: '',
+  })
+}
+
+async function saveCategory(event) {
+  event.preventDefault()
+
+  if (!categoryKey || categorySaving) return
+
+  const { mode, format, oldName } = categoryModal
+  const name = categoryModal.name.trim()
+
+  setCategoryModalError('')
+
+  const existing = getCategoryOptions(format)
+
+  const linkedItems = (data[active] || []).filter(
+    (item) =>
+      item.format === format &&
+      item.niche?.toLowerCase() === oldName.toLowerCase()
+  )
+
+  if (mode !== 'delete') {
+    if (!name) {
+      setCategoryModalError('Please enter a category name.')
+      return
+    }
+
+    if (name.length > 100) {
+      setCategoryModalError('Maximum 100 characters allowed.')
+      return
+    }
+
+    if (name.toLowerCase() === 'all') {
+      setCategoryModalError('All is a reserved category name.')
+      return
+    }
+
+    const duplicate = existing.some(
+      (item) =>
+        item.toLowerCase() === name.toLowerCase() &&
+        !(mode === 'edit' && item === oldName)
+    )
+
+    if (duplicate) {
+      setCategoryModalError('This category already exists.')
+      return
+    }
+  }
+
+  if (mode === 'delete' && linkedItems.length > 0) {
+    setCategoryModalError(
+      `This category contains ${linkedItems.length} item(s). Move them to another category before deleting.`
+    )
+    return
+  }
+
+
+  let updatedCategories = [
+    ...(categoryData[format] || []),
+  ]
+
+  if (mode === 'add') {
+    updatedCategories.push(name)
+  }
+
+  if (mode === 'edit') {
+    updatedCategories = updatedCategories.filter(
+      (item) => item !== oldName
+    )
+
+    updatedCategories.push(name)
+  }
+
+  if (mode === 'delete') {
+    updatedCategories = updatedCategories.filter(
+      (item) => item !== oldName
+    )
+  }
+
+  const updated = {
+    ...categoryData,
+    [format]: [...new Set(updatedCategories)],
+  }
+
+  setCategorySaving(true)
+
+  try {
+    if (mode === 'edit') {
+
+      const result = await request(
+        `/api/admin/categories/${categoryKey}/rename`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            format: format,
+            oldName: oldName,
+            newName: name,
+          }),
+        }
+      )
+
+      setCategoryData(result.data || updated)
+
+          await loadAdmin()
+
+        } else if (mode === 'delete') {
+
+          const result = await request(
+            `/api/admin/categories/${categoryKey}`,
+            {
+              method: 'DELETE',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                format: format,
+                name: oldName,
+              }),
+            }
+          )
+
+          setCategoryData(result.data || updated)
+
+          await loadAdmin()
+
+        } else {
+
+      await request(
+        `/api/admin/site-content/${categoryKey}`,
+        {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            content: updated,
+          }),
+        }
+      )
+
+      setCategoryData(updated)
+
+    }
+
+    if (modalOpen && (form.format || 'short') === format) {
+      setForm((current) => ({
+        ...current,
+        niche:
+          mode === 'delete'
+            ? current.niche === oldName
+              ? ''
+              : current.niche
+            : name,
+      }))
+    }
+
+    setCategoryModal((current) => ({
+      ...current,
+      open: false,
+    }))
+
+    setNotice(
+      mode === 'add'
+        ? 'Category added successfully.'
+        : mode === 'edit'
+          ? 'Category updated successfully.'
+          : 'Category deleted successfully.'
+    )
+
+  } catch (err) {
+    setCategoryModalError(err.message)
+
+  } finally {
+    setCategorySaving(false)
+  }
+}
   const loadAdmin = useCallback(async () => {
     if (!token) return
 
@@ -1812,6 +2137,100 @@ export default function Admin({ onExit }) {
               </button>
             </div>
 
+            {/* DYNAMIC CATEGORY MANAGEMENT */}
+
+            {(active === 'projects' ||
+              active === 'thumbnails') && (
+
+              <div className="admin-category-manager">
+
+                <h3>Manage Categories</h3>
+
+                {['short', 'long'].map((itemFormat) => (
+
+                  <div
+                    className="admin-category-group"
+                    key={itemFormat}
+                  >
+
+                    <div className="admin-category-heading">
+
+                      <h4>
+                        {active === 'thumbnails'
+                          ? itemFormat === 'short'
+                            ? 'Vertical (9:16)'
+                            : 'Horizontal (16:9)'
+                          : itemFormat === 'short'
+                            ? 'Short Form'
+                            : 'Long Form'}
+                      </h4>
+
+                      <button
+                        type="button"
+                        className="admin-primary-btn"
+                        disabled={!categoryReady || categorySaving}
+                        onClick={() => addCategory(itemFormat)}
+                      >
+                        + Add Category
+                      </button>
+
+                    </div>
+
+                    <div className="admin-category-list">
+
+                      {getCategoryOptions(itemFormat).map(
+                        (category) => (
+
+                          <div
+                            className="admin-category-chip"
+                            key={category}
+                          >
+                            <span className="admin-category-name">
+                              {category}
+                            </span>
+
+                            <div className="admin-category-actions">
+
+                              <button
+                                type="button"
+                                className="admin-category-edit"
+                                title="Edit Category"
+                                disabled={!categoryReady || categorySaving}
+                                onClick={() =>
+                                  editCategory(itemFormat, category)
+                                }
+                              >
+                                Edit
+                              </button>
+
+                              <button
+                                type="button"
+                                className="admin-category-delete"
+                                title="Delete Category"
+                                disabled={!categoryReady || categorySaving}
+                                onClick={() =>
+                                  deleteCategory(itemFormat, category)
+                                }
+                              >
+                                Delete
+                              </button>
+
+                            </div>
+                          </div>
+
+                        )
+                      )}
+
+                    </div>
+
+                  </div>
+
+                ))}
+
+              </div>
+
+            )}
+
             <div className="admin-table-toolbar">
               <input
                 type="search"
@@ -2083,6 +2502,171 @@ export default function Admin({ onExit }) {
         )}
       </main>
 
+      {/* CATEGORY MANAGEMENT MODAL */}
+
+      {categoryModal.open && (
+
+        <div
+          className="admin-modal-backdrop admin-category-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) {
+              closeCategoryModal()
+            }
+          }}
+        >
+
+          <form
+            className="admin-modal admin-category-modal"
+            onSubmit={saveCategory}
+          >
+
+            <div className="admin-modal-head">
+
+              <div>
+                <div className="admin-eyebrow">
+                  CATEGORY MANAGEMENT
+                </div>
+
+                <h3>
+                  {categoryModal.mode === 'add'
+                    ? 'Add New Category'
+                    : categoryModal.mode === 'edit'
+                      ? 'Edit Category'
+                      : 'Delete Category'}
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                className="admin-modal-close"
+                onClick={closeCategoryModal}
+                disabled={categorySaving}
+              >
+                ×
+              </button>
+
+            </div>
+
+            {categoryModal.mode === 'delete' ? (
+
+              <div className="admin-category-delete-message">
+
+                <h4>
+                  Delete "{categoryModal.oldName}"?
+                </h4>
+
+                <p>
+                  Are you sure you want to delete this category?
+                  This action cannot be undone.
+                </p>
+
+                <p>
+                  Categories containing projects or thumbnails
+                  cannot be deleted.
+                </p>
+
+              </div>
+
+            ) : (
+
+              <div className="admin-category-form">
+
+                <div className="admin-form-field">
+
+                  <label>Format</label>
+
+                  <input
+                    type="text"
+                    readOnly
+                    value={
+                      active === 'thumbnails'
+                        ? categoryModal.format === 'short'
+                          ? 'Vertical (9:16)'
+                          : 'Horizontal (16:9)'
+                        : categoryModal.format === 'short'
+                          ? 'Short Form (9:16)'
+                          : 'Long Form (16:9)'
+                    }
+                  />
+
+                </div>
+
+                <div className="admin-form-field">
+
+                  <label htmlFor="category-name">
+                    Category Name
+                  </label>
+
+                  <input
+                    id="category-name"
+                    type="text"
+                    placeholder="Enter category name"
+                    value={categoryModal.name}
+                    maxLength={100}
+                    autoFocus
+                    required
+                    disabled={categorySaving}
+                    onChange={(event) => {
+                      setCategoryModalError('')
+
+                      setCategoryModal((current) => ({
+                        ...current,
+                        name: event.target.value,
+                      }))
+                    }}
+                  />
+
+                </div>
+
+              </div>
+
+            )}
+
+            {categoryModalError && (
+              <div className="admin-alert error">
+                {categoryModalError}
+              </div>
+            )}
+
+            <div className="admin-modal-actions">
+
+              <button
+                type="button"
+                className="admin-secondary-btn"
+                onClick={closeCategoryModal}
+                disabled={categorySaving}
+              >
+                Cancel
+              </button>
+
+              <button
+                type="submit"
+                className={
+                  categoryModal.mode === 'delete'
+                    ? 'admin-category-confirm-delete'
+                    : 'admin-primary-btn'
+                }
+                disabled={categorySaving}
+              >
+
+                {categorySaving
+                  ? 'Processing...'
+                  : categoryModal.mode === 'add'
+                    ? 'Add Category'
+                    : categoryModal.mode === 'edit'
+                      ? 'Save Changes'
+                      : 'Delete Category'}
+
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      )}
+
       {modalOpen && SECTIONS[active] && (
         <div
           className="admin-modal-backdrop"
@@ -2151,8 +2735,48 @@ export default function Admin({ onExit }) {
                           {label}
                         </label>
 
-                        {type === 'textarea' ||
-                        type === 'array' ? (
+                        {type === 'category' ? (
+
+                          <div className="admin-category-input">
+
+                            <select
+                              id={`field-${key}`}
+                              value={form[key] || ''}
+                              required
+                              onChange={(event) =>
+                                updateField(key, event.target.value)
+                              }
+                            >
+
+                              <option value="">Select Category</option>
+
+                              {[
+                                ...new Set([
+                                  ...getCategoryOptions(form.format || 'short'),
+                                  ...(form[key] ? [form[key]] : []),
+                                ]),
+                              ].map((category) => (
+
+                                <option key={category} value={category}>
+                                  {category}
+                                </option>
+
+                              ))}
+
+                            </select>
+
+                            <button
+                              type="button"
+                              className="admin-primary-btn"
+                              disabled={!categoryReady || categorySaving}
+                              onClick={() => addCategory(form.format || 'short')}
+                            >
+                              + Add Category
+                            </button>
+
+                          </div>
+
+                        ) : type === 'textarea' || type === 'array' ? (
                           <textarea
                             id={`field-${key}`}
                             rows={type === 'array' ? 4 : 3}
@@ -2173,15 +2797,26 @@ export default function Admin({ onExit }) {
                           <select
                             id={`field-${key}`}
                             value={form[key] ?? 'short'}
-                            onChange={(event) =>
-                              updateField(key, event.target.value)
-                            }
+                            onChange={(event) => {
+                              const value = event.target.value
+
+                              setForm((current) => ({
+                                ...current,
+                                [key]: value,
+                                ...(key === 'format' ? { niche: '' } : {}),
+                              }))
+                            }}
                           >
                             <option value="short">
-                              Short Form (9:16)
+                              {active === 'thumbnails'
+                                ? 'Vertical (9:16)'
+                                : 'Short Form (9:16)'}
                             </option>
+
                             <option value="long">
-                              Long Form (16:9)
+                              {active === 'thumbnails'
+                                ? 'Horizontal (16:9)'
+                                : 'Long Form (16:9)'}
                             </option>
                           </select>
                         ) : type === 'upload' ? (

@@ -2,8 +2,61 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import Admin from './Admin'
 import './App.css'
 import { createPortal } from 'react-dom'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
+import {
+  SiInstagram,
+  SiWhatsapp,
+  SiDiscord,
+} from 'react-icons/si'
 
 const API = 'http://localhost:5000'
+
+// FETCH DYNAMIC CATEGORIES
+
+async function fetchCategories(key) {
+  const response = await fetch(
+    `${API}/api/public/site-content/${key}`
+  )
+
+  if (!response.ok) {
+    throw new Error('Failed to fetch categories')
+  }
+
+  const result = await response.json()
+
+  const content =
+    typeof result.data === 'string'
+      ? JSON.parse(result.data)
+      : result.data
+
+  return {
+    short: content?.short || [],
+    long: content?.long || [],
+  }
+}
+
+
+// BUILD DYNAMIC CATEGORY FILTERS
+
+function buildCategories(savedCategories, items, format) {
+  return [
+    'All',
+    ...new Set(
+      [
+        ...(savedCategories?.[format] || []),
+
+        ...items
+          .filter((item) => item.format === format)
+          .map((item) => item.niche)
+          .filter(Boolean),
+
+      ].filter(
+        (name) => name.toLowerCase() !== 'all'
+      )
+    ),
+  ]
+}
 
 
 function formatMoney(amount, currency = 'INR') {
@@ -372,252 +425,1052 @@ function ProjectArt({ niche }) {
 ========================= */
 
 function BookingModal({ open, onClose }) {
+
+  const zones = [
+    ['Asia/Kolkata', 'India (IST)'],
+    ['America/New_York', 'USA - New York'],
+    ['America/Chicago', 'USA - Chicago'],
+    ['America/Denver', 'USA - Denver'],
+    ['America/Los_Angeles', 'USA - Los Angeles'],
+    ['America/Toronto', 'Canada - Toronto'],
+    ['Europe/London', 'UK - London'],
+    ['Europe/Paris', 'France - Paris'],
+    ['Europe/Berlin', 'Germany - Berlin'],
+    ['Asia/Dubai', 'UAE - Dubai'],
+    ['Asia/Singapore', 'Singapore'],
+    ['Asia/Tokyo', 'Japan - Tokyo'],
+    ['Australia/Sydney', 'Australia - Sydney'],
+    ['Australia/Perth', 'Australia - Perth'],
+    ['Pacific/Auckland', 'New Zealand'],
+  ]
+
+  const agencyZone = 'Asia/Kolkata'
+
+  const countryCodes = [
+  ['IN', '+91', '🇮🇳', 'India'],
+  ['US', '+1', '🇺🇸', 'USA'],
+  ['CA', '+1', '🇨🇦', 'Canada'],
+  ['GB', '+44', '🇬🇧', 'United Kingdom'],
+  ['AE', '+971', '🇦🇪', 'UAE'],
+  ['AU', '+61', '🇦🇺', 'Australia'],
+  ['DE', '+49', '🇩🇪', 'Germany'],
+  ['FR', '+33', '🇫🇷', 'France'],
+  ['SG', '+65', '🇸🇬', 'Singapore'],
+  ['JP', '+81', '🇯🇵', 'Japan'],
+  ['NZ', '+64', '🇳🇿', 'New Zealand'],
+]
+
+const [phoneCountry, setPhoneCountry] = useState('IN')
+
+function getPhoneCountry(timeZone) {
+  if (timeZone.startsWith('America/Toronto')) return 'CA'
+  if (timeZone.startsWith('America/')) return 'US'
+  if (timeZone === 'Europe/London') return 'GB'
+  if (timeZone === 'Europe/Berlin') return 'DE'
+  if (timeZone === 'Europe/Paris') return 'FR'
+  if (timeZone === 'Asia/Dubai') return 'AE'
+  if (timeZone === 'Asia/Singapore') return 'SG'
+  if (timeZone === 'Asia/Tokyo') return 'JP'
+  if (timeZone.startsWith('Australia/')) return 'AU'
+  if (timeZone === 'Pacific/Auckland') return 'NZ'
+
+  return 'IN'
+}
+
+  // AGENCY AVAILABILITY - IST
+
+  const startHour = 10
+  const endHour = 20
+  const meetingDuration = 30
+
+  const [zone, setZone] = useState(() =>
+    Intl.DateTimeFormat().resolvedOptions().timeZone
+      || agencyZone
+  )
+
+  const [step, setStep] = useState(1)
+  const [selectedDate, setSelectedDate] = useState('')
+  const [selectedSlot, setSelectedSlot] = useState(null)
+
+  const [month, setMonth] = useState(() => {
+    const now = new Date()
+    return new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      1
+    )
+  })
+
   const [form, setForm] = useState({
     name: '',
     contact: '',
     email: '',
     service: 'Real estate videos',
-    date: '',
-    time: '',
     note: '',
   })
 
   const [status, setStatus] = useState('idle')
   const [errorMessage, setErrorMessage] = useState('')
 
+  // DATE FORMAT ACCORDING TO TIME ZONE
+
+  function dateKey(value, timeZone) {
+
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(value)
+
+    const get = (type) =>
+      parts.find((part) => part.type === type)?.value
+
+    return `${get('year')}-${get('month')}-${get('day')}`
+  }
+
+  function formatTime(value, timeZone) {
+
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    }).format(value)
+
+  }
+
+  function formatDate(value, timeZone) {
+
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }).format(value)
+
+  }
+
+  function getIndiaTime(value) {
+
+    return new Intl.DateTimeFormat('en-GB', {
+      timeZone: agencyZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(value)
+
+  }
+
+  function currentMonth(timeZone) {
+
+    const [year, monthNumber] =
+      dateKey(new Date(), timeZone)
+        .split('-')
+        .map(Number)
+
+    return new Date(year, monthNumber - 1, 1)
+
+  }
+
+  // RESET MODAL
+
   useEffect(() => {
+
     if (!open) return
 
-    const closeOnEscape = (event) => {
+    setPhoneCountry(getPhoneCountry(zone))
+
+    setStep(1)
+    setSelectedDate('')
+    setSelectedSlot(null)
+    setStatus('idle')
+    setErrorMessage('')
+
+    setMonth(currentMonth(zone))
+
+    setForm({
+      name: '',
+      contact: '',
+      email: '',
+      service: 'Real estate videos',
+      note: '',
+    })
+
+  }, [open])
+
+  // ESCAPE KEY
+
+  useEffect(() => {
+
+    if (!open) return
+
+    const handleEscape = (event) => {
       if (event.key === 'Escape') onClose()
     }
 
-    window.addEventListener('keydown', closeOnEscape)
+    window.addEventListener('keydown', handleEscape)
 
-    return () => window.removeEventListener('keydown', closeOnEscape)
+    return () => {
+      window.removeEventListener(
+        'keydown',
+        handleEscape
+      )
+    }
+
   }, [open, onClose])
 
-  useEffect(() => {
-    if (open) {
-      setStatus('idle')
-      setErrorMessage('')
+  // GENERATE SLOTS IN IST AND CONVERT TO CLIENT ZONE
+
+  const slotsByDate = useMemo(() => {
+
+    const result = {}
+
+    const year = month.getFullYear()
+    const monthNumber = month.getMonth()
+
+    const first = Date.UTC(
+      year,
+      monthNumber,
+      1
+    )
+
+    const last = Date.UTC(
+      year,
+      monthNumber + 1,
+      0
+    )
+
+    const now = Date.now()
+
+    for (
+      let day = first - 2 * 86400000;
+      day <= last + 2 * 86400000;
+      day += 86400000
+    ) {
+
+      const indiaDay = new Date(day)
+
+      // SUNDAY UNAVAILABLE
+
+      if (indiaDay.getUTCDay() === 0) continue
+
+      for (
+        let minutes = startHour * 60;
+        minutes + meetingDuration <= endHour * 60;
+        minutes += meetingDuration
+      ) {
+
+        // INDIA UTC OFFSET = +05:30
+
+        const timestamp =
+          day + (minutes - 330) * 60000
+
+        if (timestamp <= now) continue
+
+        const slot = new Date(timestamp)
+
+        const key = dateKey(slot, zone)
+
+        if (!result[key]) {
+          result[key] = []
+        }
+
+        result[key].push({
+          timestamp,
+          label: formatTime(slot, zone),
+        })
+
+      }
+
     }
-  }, [open])
+
+    return result
+
+  }, [month, zone, open])
+
+  // CALENDAR
+
+  const year = month.getFullYear()
+  const monthNumber = month.getMonth()
+
+  const firstDay =
+    (new Date(year, monthNumber, 1).getDay() + 6) % 7
+
+  const totalDays =
+    new Date(year, monthNumber + 1, 0).getDate()
+
+  const calendarDays = [
+    ...Array(firstDay).fill(null),
+    ...Array.from(
+      { length: totalDays },
+      (_, index) => index + 1
+    ),
+  ]
+
+  const availableSlots =
+    slotsByDate[selectedDate] || []
+
+  const today = dateKey(new Date(), zone)
+
+  const monthTitle = month.toLocaleDateString(
+    'en-US',
+    {
+      month: 'long',
+      year: 'numeric',
+    }
+  )
+
+  function changeMonth(direction) {
+
+    setMonth(
+      new Date(
+        year,
+        monthNumber + direction,
+        1
+      )
+    )
+
+    setSelectedDate('')
+    setSelectedSlot(null)
+
+  }
+
+  function changeZone(value) {
+
+    setZone(value)
+    setPhoneCountry(getPhoneCountry(value))
+    setSelectedDate('')
+    setSelectedSlot(null)
+    setMonth(currentMonth(value))
+
+  }
+
+  function update(field, value) {
+
+    setForm((previous) => ({
+      ...previous,
+      [field]: value,
+    }))
+
+  }
+
+  // SUBMIT EXISTING BOOKING API
+
+  async function submit(event) {
+
+    event.preventDefault()
+
+    setErrorMessage('')
+
+    if (
+      !selectedSlot ||
+      selectedSlot.timestamp <= Date.now()
+    ) {
+
+      setErrorMessage(
+        'Please select a valid future time slot.'
+      )
+
+      return
+    }
+
+    const phoneNumber = form.contact.trim()
+
+    const dialCode =
+      countryCodes.find(
+        ([country]) => country === phoneCountry
+      )?.[1] || '+91'
+
+    const contact = phoneNumber
+      ? `${dialCode}${phoneNumber}`
+      : ''
+    const email = form.email.trim()
+
+    if (!contact && !email) {
+
+      setErrorMessage(
+        'Please enter your contact number or email address.'
+      )
+
+      return
+    }
+
+    if (
+      email &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
+
+      setErrorMessage(
+        'Please enter a valid email address.'
+      )
+
+      return
+    }
+
+    if (
+      phoneNumber &&
+      !/^\d{10}$/.test(phoneNumber)
+    ) {
+
+      setErrorMessage(
+        'Please enter a valid 10-digit contact number.'
+      )
+
+      return
+
+    }
+
+    const bookingDate =
+      new Date(selectedSlot.timestamp)
+
+    // CONVERT SELECTED BOOKING TO INDIA TIME
+
+    const indiaDate =
+      dateKey(bookingDate, agencyZone)
+
+    const indiaTime =
+      getIndiaTime(bookingDate)
+
+    setStatus('sending')
+
+    try {
+
+      const response = await fetch(
+        `${API}/api/bookings`,
+        {
+          method: 'POST',
+
+          headers: {
+            'Content-Type': 'application/json',
+          },
+
+          body: JSON.stringify({
+
+            name: form.name.trim(),
+
+            contact,
+
+            email,
+
+            service: form.service,
+
+            // EXISTING DATABASE FIELDS - IST
+
+            date: indiaDate,
+
+            time: indiaTime,
+
+            note: [
+              form.note.trim(),
+
+              `Client time zone: ${zone}`,
+
+              `Client date: ${dateKey(
+                bookingDate,
+                zone
+              )}`,
+
+              `Client time: ${formatTime(
+                bookingDate,
+                zone
+              )}`,
+
+              `Booking UTC: ${bookingDate.toISOString()}`,
+
+            ].filter(Boolean).join('\n'),
+
+          }),
+
+        }
+      )
+
+      const result = await response.json()
+
+      if (!response.ok || !result.success) {
+
+        throw new Error(
+          result.message || 'Booking request failed.'
+        )
+
+      }
+
+      setStatus('success')
+      setStep(3)
+
+    } catch (error) {
+
+      setStatus('error')
+
+      setErrorMessage(
+        error.message || 'Something went wrong.'
+      )
+
+    }
+
+  }
 
   if (!open) return null
 
-  function update(field, value) {
-    setForm((current) => ({
-      ...current,
-      [field]: value,
-    }))
-  }
+  const selectedBooking = selectedSlot
+    ? new Date(selectedSlot.timestamp)
+    : null
 
-  
-async function submit(event) {
-  event.preventDefault()
-  setErrorMessage('')
+  return createPortal(
 
-  const contact = form.contact.trim()
-  const email = form.email.trim()
-
-  // At least one contact detail is required
-  if (!contact && !email) {
-    setErrorMessage('Please enter your contact number or email address.')
-    setStatus('error')
-    return
-  }
-
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    setErrorMessage('Please enter a valid Email address.')
-    setStatus('error')
-    return
-  }
-
-  if (contact && !/^\+?[0-9\s()-]{7,20}$/.test(contact)) {
-    setErrorMessage('Please enter a valid contact number with country code.')
-    setStatus('error')
-    return
-  }
-
-  setStatus('sending')
-
-  try {
-    const response = await fetch(`${API}/api/bookings`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        name: form.name.trim(),
-        contact,
-        email,
-        service: form.service,
-        date: form.date,
-        time: form.time,
-        note: form.note,
-      }),
-    })
-
-    const result = await response.json()
-
-    if (!response.ok || !result.success) {
-      throw new Error(result.message || 'Booking request failed.')
-    }
-
-    setStatus('success')
-
-  } catch (error) {
-    console.error('BOOKING ERROR:', error)
-    setErrorMessage(error.message || 'Something went wrong. Please try again.')
-    setStatus('error')
-  }
-}
-
-
-  return (
     <div
-      className="modal-backdrop"
+      className="strategy-booking-overlay"
+      data-lenis-prevent
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+
+        if (event.target === event.currentTarget) {
+          onClose()
+        }
+
       }}
     >
-      <div className="modal booking-modal" role="dialog" aria-modal="true">
+
+      <div
+        className={`strategy-booking-modal booking-step-${step}`}
+        data-theme={
+          document.querySelector('.site-shell')
+            ?.dataset.theme || 'dark'
+        }
+        role="dialog"
+        aria-modal="true"
+        aria-label="Book a free strategy call"
+      >
+
         <button
           type="button"
-          className="close-modal"
+          className="strategy-close"
           onClick={onClose}
+          aria-label="Close booking"
         >
           ×
         </button>
 
-        {status === 'success' ? (
-          <div className="success-message">
-            <h2>Booking Request Sent!</h2>
+        {/* LEFT SIDE INFORMATION */}
 
-            <p>
-              Your preferred date and time have been submitted.
-              We’ll get back to you to confirm the call.
-            </p>
+        <aside className="strategy-sidebar">
+
+          <span className="strategy-eyebrow">
+            FREE CALL
+          </span>
+
+          <h2>Free strategy call</h2>
+
+          <p className="strategy-description">
+            Pick a date and time that works for you.
+          </p>
+
+          <div className="strategy-info">
+
+            <div>
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l4 2" />
+              </svg>
+
+              {meetingDuration} minutes
+            </div>
+
+            <div>
+              <svg viewBox="0 0 24 24">
+                <rect
+                  x="3"
+                  y="5"
+                  width="13"
+                  height="14"
+                  rx="2"
+                />
+                <path d="m16 10 5-4v12l-5-4" />
+              </svg>
+
+              Google Meet or WhatsApp video
+            </div>
+
+          </div>
+
+          <div className="strategy-timezone">
+
+            <label htmlFor="strategy-zone">
+              Your time zone
+            </label>
+
+            <select
+              id="strategy-zone"
+              value={zone}
+              disabled={step !== 1}
+              onChange={(event) =>
+                changeZone(event.target.value)
+              }
+            >
+
+              {!zones.some(
+                ([value]) => value === zone
+              ) && (
+
+                <option value={zone}>
+                  {zone.replaceAll('_', ' ')}
+                </option>
+
+              )}
+
+              {zones.map(([value, label]) => (
+
+                <option
+                  key={value}
+                  value={value}
+                >
+                  {label}
+                </option>
+
+              ))}
+
+            </select>
+
+          </div>
+
+          {selectedBooking && (
+
+            <div className="strategy-summary">
+
+              <span>SELECTED MEETING</span>
+
+              <strong>
+                {formatDate(selectedBooking, zone)}
+              </strong>
+
+              <p>
+                {formatTime(selectedBooking, zone)}
+                {' · '}
+                {meetingDuration} minutes
+              </p>
+
+            </div>
+
+          )}
+
+        </aside>
+
+        {/* STEP 1 - CALENDAR */}
+
+        {step === 1 && (
+
+          <div className="strategy-calendar-content">
+
+            <div className="strategy-calendar-layout">
+
+              <div className="strategy-calendar">
+
+                <div className="strategy-month-header">
+
+                  <button
+                    type="button"
+                    disabled={
+                      month <= currentMonth(zone)
+                    }
+                    onClick={() => changeMonth(-1)}
+                    aria-label="Previous month"
+                  >
+                    ‹
+                  </button>
+
+                  <strong>{monthTitle}</strong>
+
+                  <button
+                    type="button"
+                    onClick={() => changeMonth(1)}
+                    aria-label="Next month"
+                  >
+                    ›
+                  </button>
+
+                </div>
+
+                <div className="strategy-calendar-grid">
+
+                  {[
+                    'Mo', 'Tu', 'We', 'Th',
+                    'Fr', 'Sa', 'Su'
+                  ].map((day) => (
+
+                    <span
+                      key={day}
+                      className="strategy-weekday"
+                    >
+                      {day}
+                    </span>
+
+                  ))}
+
+                  {calendarDays.map((day, index) => {
+
+                    if (!day) {
+                      return <span key={`empty-${index}`} />
+                    }
+
+                    const key =
+                      `${year}-${String(monthNumber + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+
+                    const disabled =
+                      key < today ||
+                      !slotsByDate[key]?.length
+
+                    return (
+
+                      <button
+                        type="button"
+                        key={key}
+                        disabled={disabled}
+                        className={[
+                          'strategy-day',
+                          key === today ? 'today' : '',
+                          key === selectedDate
+                            ? 'selected'
+                            : '',
+                        ].join(' ')}
+                        onClick={() => {
+
+                          setSelectedDate(key)
+                          setSelectedSlot(null)
+
+                        }}
+                      >
+                        {day}
+                      </button>
+
+                    )
+
+                  })}
+
+                </div>
+
+              </div>
+
+              {/* TIME SLOTS */}
+
+              <div className="strategy-times">
+
+                {!selectedDate ? (
+
+                  <p className="strategy-empty-time">
+                    Select a date to see available times.
+                    Times are shown in your time zone.
+                  </p>
+
+                ) : (
+
+                  <>
+
+                    <h4>
+
+                      {new Date(
+                        `${selectedDate}T12:00:00`
+                      ).toLocaleDateString('en-GB', {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'long',
+                      })}
+
+                    </h4>
+
+                    <p className="strategy-slot-caption">
+                      Available time slots
+                    </p>
+
+                    <div
+                      className="strategy-time-list"
+                      data-lenis-prevent
+                    >
+
+                      {availableSlots.map((slot) => (
+
+                        <button
+                          type="button"
+                          key={slot.timestamp}
+                          disabled={
+                            slot.timestamp <= Date.now()
+                          }
+                          className={
+                            selectedSlot?.timestamp
+                              === slot.timestamp
+                              ? 'selected'
+                              : ''
+                          }
+                          onClick={() =>
+                            setSelectedSlot(slot)
+                          }
+                        >
+                          {slot.label}
+                        </button>
+
+                      ))}
+
+                    </div>
+
+                  </>
+
+                )}
+
+              </div>
+
+            </div>
+
+            <div className="strategy-actions">
+
+              <button
+                type="button"
+                className="strategy-primary"
+                disabled={!selectedSlot}
+                onClick={() => {
+
+                  if (
+                    selectedSlot &&
+                    selectedSlot.timestamp > Date.now()
+                  ) {
+                    setStep(2)
+                  }
+
+                }}
+              >
+                Continue ›
+              </button>
+
+            </div>
+
+          </div>
+
+        )}
+
+        {/* STEP 2 - EXISTING BOOKING FORM */}
+
+        {step === 2 && (
+
+          <div className="strategy-form-content">
 
             <button
               type="button"
-              className="btn btn-line"
+              className="strategy-back"
+              onClick={() => setStep(1)}
+              disabled={status === 'sending'}
+            >
+              ‹ Back to calendar
+            </button>
+
+            <h2>Let's Talk</h2>
+
+            <p>
+              Complete your details to request a call.
+            </p>
+
+            <form
+              className="strategy-form"
+              onSubmit={submit}
+            >
+
+              <label>Your Name</label>
+
+              <input
+                type="text"
+                required
+                value={form.name}
+                placeholder="Enter your name"
+                onChange={(event) =>
+                  update('name', event.target.value)
+                }
+              />
+
+              <div className="strategy-form-row">
+
+                <div>
+
+                  <label>Contact Number</label>
+
+                  <div className="strategy-phone-field">
+
+                    <select
+                      className="strategy-country-code"
+                      aria-label="Country calling code"
+                      value={phoneCountry}
+                      onChange={(event) =>
+                        setPhoneCountry(event.target.value)
+                      }
+                    >
+
+                      {countryCodes.map(
+                        ([country, code, flag, name]) => (
+
+                          <option
+                            key={country}
+                            value={country}
+                            title={name}
+                          >
+                            {flag} {code}
+                          </option>
+
+                        )
+                      )}
+
+                    </select>
+
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      maxLength={10}
+                      pattern="[0-9]{10}"
+                      value={form.contact}
+                      placeholder="Contact number"
+                      onChange={(event) =>
+                        update(
+                          'contact',
+                          event.target.value
+                            .replace(/\D/g, '')
+                            .slice(0, 10)
+                        )
+                      }
+                    />
+
+                  </div>
+
+                </div>
+
+                <div>
+
+                  <label>Email Address</label>
+
+                  <input
+                    type="email"
+                    value={form.email}
+                    placeholder="Enter your email"
+                    onChange={(event) =>
+                      update('email', event.target.value)
+                    }
+                  />
+
+                </div>
+
+              </div>
+
+              <label>Service Required</label>
+
+              <select
+                value={form.service}
+                onChange={(event) =>
+                  update('service', event.target.value)
+                }
+              >
+
+                <option>Real estate videos</option>
+                <option>Short-form editing</option>
+                <option>Long-form editing</option>
+                <option>Thumbnails</option>
+                <option>Gaming videos</option>
+                <option>Podcast editing</option>
+                <option>Other</option>
+
+              </select>
+
+              <label>Project Details</label>
+
+              <textarea
+                rows="3"
+                value={form.note}
+                placeholder="Tell us a little about your project..."
+                onChange={(event) =>
+                  update('note', event.target.value)
+                }
+              />
+
+              {errorMessage && (
+
+                <p className="strategy-error">
+                  {errorMessage}
+                </p>
+
+              )}
+
+              <button
+                type="submit"
+                className="strategy-primary strategy-submit"
+                disabled={status === 'sending'}
+              >
+
+                {status === 'sending'
+                  ? 'Sending...'
+                  : 'Send Booking Request →'}
+
+              </button>
+
+            </form>
+
+          </div>
+
+        )}
+
+        {/* STEP 3 - SUCCESS MESSAGE */}
+
+        {step === 3 && (
+
+          <div className="strategy-success">
+
+            <div className="strategy-success-icon">
+              ✓
+            </div>
+
+            <h2>Booking Request Sent!</h2>
+
+            <p>
+              Your preferred date and time have been
+              submitted successfully.
+            </p>
+
+            <p>
+              We'll get back to you to confirm your call.
+            </p>
+
+            {selectedBooking && (
+
+              <div className="strategy-success-date">
+
+                <strong>
+                  {formatDate(selectedBooking, zone)}
+                </strong>
+
+                <span>
+                  {formatTime(selectedBooking, zone)}
+                </span>
+
+                <small>{zone}</small>
+
+              </div>
+
+            )}
+
+            <button
+              type="button"
+              className="strategy-primary"
               onClick={onClose}
             >
               Close
             </button>
+
           </div>
-        ) : (
-          <form onSubmit={submit}>
-            <span className="eyebrow">BOOK A CALL</span>
 
-            <h2>Let's Talk</h2>
-
-            <p>Choose your preferred date and time for a call.</p>
-
-            <label>Your Name</label>
-            <input
-              type="text"
-              required
-              value={form.name}
-              placeholder="Enter your name"
-              onChange={(event) => update('name', event.target.value)}
-            />
-
-            <label>Contact Number</label>
-            <input
-  type="tel"
-  name="contact"
-  value={form.contact || ''}
-  onChange={(event) => {
-    const digits = event.target.value
-      .replace(/\D/g, '')
-      .slice(0, 10);
-
-    setForm((prev) => ({
-      ...prev,
-      contact: digits
-    }));
-  }}
-  maxLength={10}
-  minLength={10}
-  inputMode="numeric"
-  pattern="[0-9]{10}"
-  placeholder="Enter 10-digit mobile number"
-  required
-/>
-
-            <label>Email Address</label>
-            <input
-              type="email"
-              value={form.email}
-              placeholder="Enter your email address"
-              onChange={(event) => update('email', event.target.value)}
-            />
-
-            <label>Service Required</label>
-            <select
-              value={form.service}
-              onChange={(event) => update('service', event.target.value)}
-            >
-              <option>Real estate videos</option>
-              <option>Short-form editing</option>
-              <option>Long-form editing</option>
-              <option>Thumbnails</option>
-              <option>Gaming videos</option>
-              <option>Podcast editing</option>
-              <option>Other</option>
-            </select>
-
-            <div className="form-row">
-              <div>
-                <label>Preferred Date</label>
-                <input
-                  type="date"
-                  value={form.date}
-                  onChange={(event) => update('date', event.target.value)}
-                />
-              </div>
-
-              <div>
-                <label>Preferred Time</label>
-                <input
-                  type="time"
-                  value={form.time}
-                  onChange={(event) => update('time', event.target.value)}
-                />
-              </div>
-            </div>
-
-            <label>Project Details</label>
-            <textarea
-              rows="3"
-              value={form.note}
-              placeholder="Tell us a little about your project..."
-              onChange={(event) => update('note', event.target.value)}
-            />
-
-            {status === 'error' && (
-              <p className="form-error">
-                {errorMessage}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={status === 'sending'}
-            >
-              {status === 'sending' ? 'Sending...' : 'Send Booking Request'}
-            </button>
-          </form>
         )}
-      </div>
-    </div>
-  )
-}
 
+      </div>
+
+    </div>,
+
+    document.body
+
+  )
+
+}
 
 /* =========================
    PLAN CALCULATOR
@@ -1115,8 +1968,15 @@ function scrollToTop() {
             navigate('/')
           }}
         >
-          <span className="brand-mark">P</span>
-          Prime Productions
+          <img
+            src={
+              theme === 'light'
+                ? '/images/Primedit-Final-01.png'
+                : '/images/Primedit-Final-05.png'
+            }
+            alt="Primedit Productions"
+            className="header-brand-logo"
+          />
         </a>
 
         <nav className="glass-navbar">
@@ -1268,6 +2128,46 @@ function scrollToTop() {
 function PortfolioVideo({ project }) {
 
   const videoRef = useRef(null)
+  /* VIDEO PERFORMANCE OPTIMIZATION */
+
+useEffect(() => {
+  const video = videoRef.current
+
+  if (!video) return
+
+  let shouldResume = true
+
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (
+        document.fullscreenElement?.contains(video)
+      ) return
+
+      if (!entry.isIntersecting) {
+        if (!video.paused) {
+          shouldResume = true
+        }
+
+        video.pause()
+
+      } else if (shouldResume) {
+
+        shouldResume = false
+
+        video.play().catch(() => {})
+      }
+    },
+    {
+      threshold: 0.15,
+    }
+  )
+
+  observer.observe(video)
+
+  return () => {
+    observer.disconnect()
+  }
+}, [project.media_url])
 
   const [isPlaying, setIsPlaying] = useState(false)
   const [isMuted, setIsMuted] = useState(true)
@@ -1411,7 +2311,6 @@ async function toggleFullscreen(e) {
   muted={isMuted}
   playsInline
   loop
-  autoPlay
   preload="metadata"
 
   disablePictureInPicture
@@ -1607,6 +2506,7 @@ async function toggleFullscreen(e) {
 
 function WorkPage({
   projects = [],
+  projectCategories = {},
   navigate,
   openBooking,
   theme,
@@ -1615,9 +2515,11 @@ function WorkPage({
   const [format, setFormat] = useState('long')
   const [niche, setNiche] = useState('All')
 
-  const categories = format === 'long'
-    ? ['All', 'Real Estate', 'Gaming', 'Talking Heads', 'Vlogs', 'Podcast']
-    : ['All', 'Real Estate', 'Gaming', 'Talking Heads', 'Clipping']
+  const categories = buildCategories(
+    projectCategories,
+    projects,
+    format
+  )
 
   const visibleProjects = projects.filter(
     (project) =>
@@ -1750,6 +2652,122 @@ function AboutPage({
   theme,
   toggleTheme,
 }) {
+
+  const timelineRef = useRef(null)
+
+useEffect(() => {
+
+  const timeline = timelineRef.current
+
+  if (!timeline) return
+
+  let frame = null
+
+  const reducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+  ).matches
+
+  function animateTimeline() {
+
+    const rect = timeline.getBoundingClientRect()
+
+    const trigger = window.innerHeight * 0.65
+
+    const distance = trigger - rect.top
+
+    const fill = Math.max(
+      0,
+      Math.min(rect.height, distance)
+    )
+
+    timeline.style.setProperty(
+      '--timeline-fill',
+      `${reducedMotion ? rect.height : fill}px`
+    )
+
+    const milestones = timeline.querySelectorAll(
+      '.about-milestone'
+    )
+
+    milestones.forEach((milestone) => {
+
+      const itemRect =
+        milestone.getBoundingClientRect()
+
+      const center =
+        itemRect.top + itemRect.height / 2
+
+      milestone.classList.toggle(
+        'is-active',
+        reducedMotion || center <= trigger
+      )
+
+    })
+
+  }
+
+  function handleScroll() {
+
+    if (frame !== null) return
+
+    frame = requestAnimationFrame(() => {
+
+      animateTimeline()
+
+      frame = null
+
+    })
+
+  }
+
+  timeline.classList.add('timeline-animated')
+
+  animateTimeline()
+
+  window.addEventListener(
+    'scroll',
+    handleScroll,
+    { passive: true }
+  )
+
+  window.addEventListener(
+    'resize',
+    handleScroll
+  )
+
+  const observer = new ResizeObserver(handleScroll)
+
+  observer.observe(timeline)
+
+  return () => {
+
+    window.removeEventListener(
+      'scroll',
+      handleScroll
+    )
+
+    window.removeEventListener(
+      'resize',
+      handleScroll
+    )
+
+    observer.disconnect()
+
+    if (frame !== null) {
+      cancelAnimationFrame(frame)
+    }
+
+    timeline.classList.remove('timeline-animated')
+
+    timeline.style.removeProperty('--timeline-fill')
+
+    timeline.querySelectorAll('.about-milestone')
+      .forEach(item => item.classList.remove('is-active'))
+
+  }
+
+}, [milestones])
+
   return (
     <div className="site-shell page-shell" data-theme={theme}>
       <div className="ambient-glow" />
@@ -1773,7 +2791,10 @@ function AboutPage({
           and making every frame matter.
         </p>
 
-        <div className="about-timeline">
+        <div
+          className="about-timeline"
+          ref={timelineRef}
+        >
           {milestones.map((item, index) => (
             <article
               className={`about-milestone ${
@@ -1953,9 +2974,109 @@ function PricingSection({
 ========================= */
 
 function TestimonialsSection({ testimonials = [] }) {
+
+  const [activeIndex, setActiveIndex] = useState(0)
+  const [isPaused, setIsPaused] = useState(false)
+  const [isFocused, setIsFocused] = useState(false)
+
+  const total = testimonials.length
+  const currentIndex = total ? activeIndex % total : 0
+
+  const currentTestimonial = testimonials[currentIndex]
+
+  const upcomingTestimonials = Array.from(
+    { length: Math.min(3, Math.max(0, total - 1)) },
+    (_, index) => {
+      const nextIndex = (currentIndex + index + 1) % total
+
+      return {
+        item: testimonials[nextIndex],
+        index: nextIndex
+      }
+    }
+  )
+
+
+  // AUTO CHANGE EVERY 6 SECONDS
+
+  useEffect(() => {
+
+    if (total <= 1 || isPaused || isFocused) return
+
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) return
+
+    const timer = setInterval(() => {
+
+      setActiveIndex(prev => (prev + 1) % total)
+
+    }, 6000)
+
+    return () => clearInterval(timer)
+
+  }, [total, isPaused, isFocused, currentIndex])
+
+
+  // PREVIOUS CLIENT
+
+  const previousTestimonial = () => {
+
+    if (!total) return
+
+    setActiveIndex(
+      (currentIndex - 1 + total) % total
+    )
+
+  }
+
+
+  // NEXT CLIENT
+
+  const nextTestimonial = () => {
+
+    if (!total) return
+
+    setActiveIndex(
+      (currentIndex + 1) % total
+    )
+
+  }
+
+
+  // CLIENT INITIALS
+
+  const getInitials = (name) => {
+
+    return String(name || 'Client')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map(word => word.charAt(0))
+      .join('')
+      .toUpperCase() || 'C'
+
+  }
+
+
+  // CLIENT RATING
+
+  const rating = Math.max(
+    1,
+    Math.min(
+      5,
+      Math.round(Number(currentTestimonial?.rating) || 5)
+    )
+  )
+
+
   return (
+
     <section className="wrap section testimonials-section">
-      <div className="eyebrow">TESTIMONIALS</div>
+
+      <div className="eyebrow">
+        TESTIMONIALS
+      </div>
 
       <h2 className="display-heading">
         BUILT ON <em>CREATIVE TRUST.</em>
@@ -1965,42 +3086,1947 @@ function TestimonialsSection({ testimonials = [] }) {
         What clients say about working with Prime Productions.
       </p>
 
-      {testimonials.length ? (
-        <div className="services-grid">
-          {testimonials.map((item, index) => (
-            <article
-              className="service-card"
-              key={item.id || `${item.client_name}-${index}`}
-            >
-              <div className="service-icon">
-                {'★'.repeat(Math.max(1, Math.min(5, Number(item.rating) || 5)))}
+
+      {total > 0 ? (
+
+        <div
+          className="featured-testimonial-wrapper"
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onFocus={() => setIsFocused(true)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setIsFocused(false)
+            }
+          }}
+        >
+
+          <div
+            className={`featured-testimonial-layout ${
+              total === 1 ? 'single-testimonial' : ''
+            }`}
+          >
+
+
+            {/* LEFT MAIN TESTIMONIAL */}
+
+            <article className="featured-testimonial-card">
+
+              <span
+                className="featured-background-quote"
+                aria-hidden="true"
+              >
+                ”
+              </span>
+
+
+              <div className="featured-testimonial-top">
+
+                <span className="featured-testimonial-label">
+                  CLIENT EXPERIENCE
+                </span>
+
+                <div
+                  className="featured-testimonial-stars"
+                  aria-label={`${rating} out of 5 stars`}
+                >
+
+                  {'★'.repeat(rating)}
+
+                  <span className="featured-empty-stars">
+                    {'★'.repeat(5 - rating)}
+                  </span>
+
+                </div>
+
               </div>
 
-              <p>{item.message}</p>
-              <h3>{item.client_name}</h3>
 
-              {item.client_role && <span>{item.client_role}</span>}
+              {/* CLIENT REVIEW */}
+
+              <div
+                className="featured-testimonial-review"
+                key={`review-${currentIndex}`}
+              >
+
+                “{currentTestimonial.message}”
+
+              </div>
+
+
+              {/* CLIENT INFORMATION */}
+
+              <div className="featured-testimonial-bottom">
+
+                <div
+                  className="featured-client-profile"
+                  key={`client-${currentIndex}`}
+                >
+
+                  <div className="featured-client-avatar">
+
+                    {getInitials(
+                      currentTestimonial.client_name
+                    )}
+
+                  </div>
+
+                  <div className="featured-client-info">
+
+                    <h3>
+                      {currentTestimonial.client_name}
+                    </h3>
+
+                    {currentTestimonial.client_role && (
+
+                      <span>
+                        {currentTestimonial.client_role}
+                      </span>
+
+                    )}
+
+                  </div>
+
+                </div>
+
+
+                {/* CLIENT COUNTER */}
+
+                <div className="featured-testimonial-timer">
+
+                  <span className="featured-testimonial-counter">
+
+                    {String(currentIndex + 1).padStart(2, '0')}
+
+                    {' / '}
+
+                    {String(total).padStart(2, '0')}
+
+                  </span>
+
+                  {total > 1 && (
+
+                    <div className="featured-timer-track">
+
+                      <div
+                        key={`${currentIndex}-${isPaused}-${isFocused}`}
+                        className="featured-timer-progress"
+                        style={{
+                          animationPlayState:
+                            isPaused || isFocused
+                              ? 'paused'
+                              : 'running'
+                        }}
+                      />
+
+                    </div>
+
+                  )}
+
+                </div>
+
+              </div>
+
             </article>
-          ))}
+
+
+            {/* RIGHT SIDE CLIENT BUTTONS */}
+
+            {total > 1 && (
+
+              <div className="featured-client-list">
+
+                {upcomingTestimonials.map(({ item, index }) => (
+
+                  <button
+                    type="button"
+                    className="featured-client-button"
+                    key={item.id || index}
+                    onClick={() => setActiveIndex(index)}
+                    aria-label={`Read testimonial from ${item.client_name}`}
+                  >
+
+                    <div className="featured-side-avatar">
+
+                      {getInitials(item.client_name)}
+
+                    </div>
+
+                    <div className="featured-side-info">
+
+                      <h4>{item.client_name}</h4>
+
+                      {item.client_role && (
+                        <span>{item.client_role}</span>
+                      )}
+
+                    </div>
+
+                    <svg
+                      className="featured-client-arrow"
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+
+                      <path
+                        d="M9 18L15 12L9 6"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+
+                    </svg>
+
+                  </button>
+
+                ))}
+
+              </div>
+
+            )}
+
+          </div>
+
+
+          {/* BOTTOM NAVIGATION */}
+
+          {total > 1 && (
+
+            <div className="featured-testimonial-controls">
+
+
+              <button
+                type="button"
+                className="featured-nav-button"
+                onClick={previousTestimonial}
+                aria-label="Previous testimonial"
+              >
+
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+
+                  <path
+                    d="M15 18L9 12L15 6"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+
+                </svg>
+
+              </button>
+
+
+              {/* PAGINATION DOTS */}
+
+              <div className="featured-testimonial-dots">
+
+                {testimonials.map((item, index) => (
+
+                  <button
+                    type="button"
+                    key={item.id || index}
+                    className={
+                      currentIndex === index ? 'active' : ''
+                    }
+                    onClick={() => setActiveIndex(index)}
+                    aria-label={`Show testimonial ${index + 1}`}
+                    aria-current={
+                      currentIndex === index ? 'true' : undefined
+                    }
+                  />
+
+                ))}
+
+              </div>
+
+
+              <button
+                type="button"
+                className="featured-nav-button"
+                onClick={nextTestimonial}
+                aria-label="Next testimonial"
+              >
+
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+
+                  <path
+                    d="M9 18L15 12L9 6"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+
+                </svg>
+
+              </button>
+
+            </div>
+
+          )}
+
         </div>
+
       ) : (
+
         <div className="testimonial-placeholder">
+
           <span className="testimonial-quote">“</span>
+
           <h3>Good work speaks through the results.</h3>
-          <p>
-            Client testimonials will appear here when published from the admin panel.
-          </p>
+
+          <p>Client testimonials coming soon.</p>
+
         </div>
+
       )}
+
     </section>
+
+  )
+
+}
+
+function HeroUniverse() {
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const hero = canvas.parentElement
+    const ctx = canvas.getContext('2d')
+
+    if (!ctx) return
+
+    let width = 0
+    let height = 0
+    let particles = []
+    let animationFrame
+
+    const mouse = {
+      x: -9999,
+      y: -9999
+    }
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    )
+
+    function resize() {
+      width = hero.clientWidth
+      height = hero.clientHeight
+
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        1.25
+      )
+
+      canvas.width = width * dpr
+      canvas.height = height * dpr
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      particles = []
+
+      const count = Math.min(
+        650,
+        Math.floor((width * height) / 850)
+      )
+
+      for (let i = 0; i < count; i++) {
+        const x = Math.random() * width
+        const y = Math.random() * height
+        const depth = Math.random()
+
+        particles.push({
+          ox: x,
+          oy: y,
+          x,
+          y,
+          radius: 0.35 + Math.pow(depth, 3) * 0.95,
+          opacity: 0.15 + Math.random() * 0.38,
+          phase: Math.random() * Math.PI * 2,
+          depth
+        })
+      }
+    }
+
+    function handleMouseMove(event) {
+      const rect = hero.getBoundingClientRect()
+
+      mouse.x = event.clientX - rect.left
+      mouse.y = event.clientY - rect.top
+    }
+
+    function handleMouseLeave() {
+      mouse.x = -9999
+      mouse.y = -9999
+    }
+
+    let lastFrame = 0
+
+function animate(time) {
+  const rect = hero.getBoundingClientRect()
+
+  if (
+    document.hidden ||
+    rect.bottom <= 0 ||
+    rect.top >= window.innerHeight ||
+    time - lastFrame < 1000 / 30
+  ) {
+    animationFrame = requestAnimationFrame(animate)
+    return
+  }
+
+  lastFrame = time
+
+  ctx.clearRect(0, 0, width, height)
+
+      const isLight =
+        hero.closest('.site-shell')
+          ?.dataset.theme === 'light'
+
+      for (const particle of particles) {
+        if (!reducedMotion.matches) {
+          const dx = particle.ox - mouse.x
+          const dy = particle.oy - mouse.y
+
+          const distance = Math.hypot(dx, dy)
+          const range = 110
+
+          let targetX = particle.ox
+          let targetY = particle.oy
+
+          if (distance < range && distance > 0.01) {
+            const force =
+              Math.pow(1 - distance / range, 1.4) * 38
+
+            targetX += (dx / distance) * force
+            targetY += (dy / distance) * force
+          }
+
+          particle.x +=
+            (targetX - particle.x) * 0.085
+
+          particle.y +=
+            (targetY - particle.y) * 0.085
+        }
+
+        const opacity =
+          particle.opacity *
+          (
+            reducedMotion.matches
+              ? 1
+              : 0.95 +
+                0.05 *
+                Math.sin(
+                  time * 0.0004 + particle.phase
+                )
+          )
+
+        if (isLight) {
+          ctx.fillStyle =
+            `rgba(126, 34, 206, ${opacity * 0.7})`
+        } else {
+          ctx.fillStyle =
+            particle.depth > 0.72
+              ? `rgba(245, 232, 255, ${opacity})`
+              : `rgba(195, 149, 240, ${opacity})`
+        }
+
+        ctx.beginPath()
+
+        ctx.arc(
+          particle.x,
+          particle.y,
+          particle.radius,
+          0,
+          Math.PI * 2
+        )
+
+        ctx.fill()
+      }
+
+      animationFrame = requestAnimationFrame(animate)
+    }
+
+    const resizeObserver = new ResizeObserver(resize)
+
+    resizeObserver.observe(hero)
+
+    hero.addEventListener(
+      'pointermove',
+      handleMouseMove
+    )
+
+    hero.addEventListener(
+      'pointerleave',
+      handleMouseLeave
+    )
+
+    resize()
+
+    animationFrame = requestAnimationFrame(animate)
+
+    return () => {
+      cancelAnimationFrame(animationFrame)
+
+      resizeObserver.disconnect()
+
+      hero.removeEventListener(
+        'pointermove',
+        handleMouseMove
+      )
+
+      hero.removeEventListener(
+        'pointerleave',
+        handleMouseLeave
+      )
+    }
+  }, [])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="hero-universe-canvas"
+      aria-hidden="true"
+    />
   )
 }
+
+function WhyChooseSection() {
+  const [selected, setSelected] = useState(0)
+  const [hovered, setHovered] = useState(null)
+
+  const sectionRef = useRef(null)
+  const canvasRef = useRef(null)
+
+  const active = hovered ?? selected
+
+  const cards = [
+    {
+      title: 'Lightning Fast',
+      description: '24–48 hour turnaround on most projects',
+      icon: (
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+      )
+    },
+    {
+      title: 'Quality Guaranteed',
+      description: "Unlimited revisions until you're satisfied",
+      icon: (
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
+      )
+    },
+    {
+      title: '24/7 Support',
+      description: 'Always available to answer your questions',
+      icon: (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l4 2" />
+        </>
+      )
+    },
+    {
+      title: 'Direct Communication',
+      description: 'Chat directly with your editor',
+      icon: (
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.9L3 21l1.9-5.7a9 9 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8v.5z" />
+      )
+    }
+  ]
+
+  /* FLOATING MEDIA BACKGROUND */
+
+  useEffect(() => {
+    const section = sectionRef.current
+    const canvas = canvasRef.current
+
+    if (!section || !canvas) return
+
+    const ctx = canvas.getContext('2d')
+
+    if (!ctx) return
+
+    let width = 0
+    let height = 0
+    let particles = []
+    let frame
+
+    const mouse = {
+      x: -9999,
+      y: -9999
+    }
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    )
+
+    function resize() {
+      width = section.clientWidth
+      height = section.clientHeight
+
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        1.25
+      )
+
+      canvas.width = width * dpr
+      canvas.height = height * dpr
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      const count = width < 768 ? 20 : 38
+
+      particles = Array.from(
+        { length: count },
+        (_, i) => {
+          const x = Math.random() * width
+          const y = Math.random() * height
+
+          return {
+            x,
+            y,
+            ox: x,
+            oy: y,
+            size: 14 + Math.random() * 10,
+            type: i % 19,
+            phase: Math.random() * Math.PI * 2
+          }
+        }
+      )
+    }
+
+    const iconCache = new Map()
+
+function drawIcon(type) {
+
+      const icons = [
+
+        /* 01 - PLAY BUTTON */
+        'M8 5L19 12L8 19Z',
+
+        /* 02 - VIDEO CAMERA */
+        'M3 5H15V19H3Z M15 9L22 5V19L15 15',
+
+        /* 03 - FILM STRIP */
+        'M3 3H21V21H3Z M7 3V21 M17 3V21 M3 8H7 M3 16H7 M17 8H21 M17 16H21',
+
+        /* 04 - AUDIO WAVEFORM */
+        'M2 10V14 M6 6V18 M10 2V22 M14 5V19 M18 8V16 M22 10V14',
+
+        /* 05 - EDITING SCISSORS */
+        'M6 6m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M6 18m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M8 8L21 21 M8 16L21 3',
+
+        /* 06 - DSLR CAMERA */
+        'M3 6H7L9 3H15L17 6H21V20H3Z M12 9a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M18 9H19',
+
+        /* 07 - CLAPPERBOARD */
+        'M3 9H21V21H3Z M3 9L2 5L20 1L21 5Z M7 4L10 7 M13 3L16 6 M3 14H21',
+
+        /* 08 - MICROPHONE */
+        'M9 5a3 3 0 0 1 6 0V12a3 3 0 0 1-6 0Z M5 11V12a7 7 0 0 0 14 0V11 M12 19V22 M8 22H16',
+
+        /* 09 - HEADPHONES */
+        'M3 14V11a9 9 0 0 1 18 0V14 M3 13H7V21H3Z M17 13H21V21H17Z',
+
+        /* 10 - FILM REEL */
+        'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M12 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M6 11a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M18 11a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M12 16a2 2 0 1 0 0 4a2 2 0 1 0 0-4',
+
+        /* 11 - EDITING TIMELINE */
+        'M2 3H22V21H2Z M2 9H22 M2 15H22 M8 9V15 M16 15V21 M13 1V23',
+
+        /* 12 - EDITING MONITOR */
+        'M2 3H22V17H2Z M12 17V22 M7 22H17 M9 7L16 10L9 13Z',
+
+        /* 13 - THUMBNAIL / IMAGE */
+        'M3 3H21V21H3Z M7 7a2 2 0 1 0 0 4a2 2 0 1 0 0-4 M3 18L10 12L14 16L18 10L21 13',
+
+        /* 14 - CAMERA APERTURE */
+        'M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20 M14 2L8 12 M21 8H10 M19 19L13 9 M10 22L16 12 M3 16H14 M5 5L11 15',
+
+        /* 15 - LIGHTNING FAST */
+        'M13 2L3 14H12L11 22L21 10H12Z',
+
+        /* 16 - QUALITY SHIELD */
+        'M12 22S20 18 20 11V5L12 2L4 5V11C4 18 12 22 12 22Z M8 12L11 15L16 9',
+
+        /* 17 - CLOCK / SUPPORT */
+        'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 7V12L16 14',
+
+        /* 18 - DIRECT COMMUNICATION */
+        'M21 11.5a8.5 8.5 0 0 1-8.5 8.5a9 9 0 0 1-3.8-.9L3 21L4.9 15.3a9 9 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8Z',
+
+        /* 19 - COLOR GRADING */
+        'M12 3a5 5 0 1 0 0 10a5 5 0 1 0 0-10 M7 11a5 5 0 1 0 0 10a5 5 0 1 0 0-10 M17 11a5 5 0 1 0 0 10a5 5 0 1 0 0-10'
+
+      ]
+
+      if (!iconCache.has(type)) {
+  iconCache.set(
+    type,
+    new Path2D(icons[type % icons.length])
+  )
+}
+
+const iconPath = iconCache.get(type)
+
+      ctx.save()
+
+      ctx.translate(-12, -12)
+
+      ctx.stroke(iconPath)
+
+      ctx.restore()
+
+    }
+
+    let lastFrame = 0
+
+function animate(time) {
+  const rect = section.getBoundingClientRect()
+
+  if (
+    document.hidden ||
+    rect.bottom <= 0 ||
+    rect.top >= window.innerHeight ||
+    time - lastFrame < 1000 / 30
+  ) {
+    frame = requestAnimationFrame(animate)
+    return
+  }
+
+  lastFrame = time
+
+  ctx.clearRect(0, 0, width, height)
+
+      const isLight =
+        section.closest('.site-shell')
+          ?.dataset.theme === 'light'
+
+      for (const p of particles) {
+        let targetX = p.ox
+        let targetY = p.oy
+
+        if (!reducedMotion.matches) {
+          targetX += Math.sin(
+            time * 0.0004 + p.phase
+          ) * 6
+
+          targetY += Math.cos(
+            time * 0.0005 + p.phase
+          ) * 8
+
+          const dx = p.ox - mouse.x
+          const dy = p.oy - mouse.y
+
+          const distance = Math.hypot(dx, dy)
+
+          const range = 110
+
+          if (distance < range && distance > 0.01) {
+            const force =
+              (1 - distance / range) * 32
+
+            targetX += dx / distance * force
+            targetY += dy / distance * force
+          }
+        }
+
+        p.x += (targetX - p.x) * 0.075
+        p.y += (targetY - p.y) * 0.075
+
+        ctx.save()
+
+        ctx.translate(p.x, p.y)
+
+        ctx.scale(
+          p.size / 24,
+          p.size / 24
+        )
+
+        ctx.strokeStyle = isLight
+          ? 'rgba(126, 34, 206, 0.22)'
+          : 'rgba(192, 132, 252, 0.26)'
+
+        ctx.lineWidth = 1.5
+        ctx.lineJoin = 'round'
+        ctx.lineCap = 'round'
+
+        drawIcon(p.type)
+
+        ctx.restore()
+      }
+
+      frame = requestAnimationFrame(animate)
+    }
+
+    function handleMove(event) {
+      const rect = section.getBoundingClientRect()
+
+      mouse.x = event.clientX - rect.left
+      mouse.y = event.clientY - rect.top
+    }
+
+    function handleLeave() {
+      mouse.x = -9999
+      mouse.y = -9999
+    }
+
+    const observer = new ResizeObserver(resize)
+
+    observer.observe(section)
+
+    section.addEventListener(
+      'pointermove',
+      handleMove
+    )
+
+    section.addEventListener(
+      'pointerleave',
+      handleLeave
+    )
+
+    resize()
+
+    frame = requestAnimationFrame(animate)
+
+    return () => {
+      cancelAnimationFrame(frame)
+
+      observer.disconnect()
+
+      section.removeEventListener(
+        'pointermove',
+        handleMove
+      )
+
+      section.removeEventListener(
+        'pointerleave',
+        handleLeave
+      )
+    }
+
+  }, [])
+
+
+  return (
+
+    <section
+      ref={sectionRef}
+      className="why-premium-section"
+      id="why-choose-us"
+    >
+
+      <canvas
+        ref={canvasRef}
+        className="why-media-canvas"
+        aria-hidden="true"
+      />
+
+      {/* HEADING */}
+
+      <div className="why-premium-heading">
+
+        <div className="why-premium-label">
+
+          <span className="why-premium-dot" />
+
+          WHY WORK WITH US
+
+        </div>
+
+        <h2>
+          Why Choose <span>Prime Productions?</span>
+        </h2>
+
+        <p>
+          We're not just editors – we're your creative partners
+        </p>
+
+      </div>
+
+
+      {/* TIMELINE AND CARDS */}
+
+      <div
+        className="why-premium-grid"
+        onPointerLeave={() => setHovered(null)}
+      >
+
+        <div
+          className="why-timeline-track"
+          aria-hidden="true"
+        >
+
+          <div
+            className="why-timeline-fill"
+            style={{
+              width: `${active / 3 * 100}%`
+            }}
+          />
+
+        </div>
+
+
+        {cards.map((card, index) => (
+
+          <button
+
+            type="button"
+
+            key={card.title}
+
+            className={`
+              why-premium-step
+              ${active === index ? 'active' : ''}
+              ${index <= active ? 'passed' : ''}
+            `}
+
+            aria-pressed={selected === index}
+
+            onPointerEnter={() => setHovered(index)}
+
+            onFocus={() => setHovered(index)}
+
+            onBlur={() => setHovered(null)}
+
+            onClick={() => setSelected(index)}
+
+          >
+
+            <span className="why-timeline-number">
+
+              {String(index + 1).padStart(2, '0')}
+
+            </span>
+
+
+            <span className="why-premium-card">
+
+              <span className="why-premium-icon">
+
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+
+                  {card.icon}
+
+                </svg>
+
+              </span>
+
+              <strong>{card.title}</strong>
+
+              <span className="why-card-description">
+                {card.description}
+              </span>
+
+            </span>
+
+          </button>
+
+        ))}
+
+      </div>
+
+    </section>
+
+  )
+
+}
+
+
+/* =========================================
+   INTERACTIVE CONTACT PARTICLES
+========================================= */
+
+function ContactParticles() {
+
+  const canvasRef = useRef(null)
+
+  useEffect(() => {
+
+    const canvas = canvasRef.current
+    const section = canvas.parentElement
+    const ctx = canvas.getContext('2d')
+
+    if (!ctx) return
+
+    let width = 0
+    let height = 0
+    let particles = []
+    let frame
+    let visible = true
+    let lastFrame = 0
+
+    const mouse = {
+      x: -1000,
+      y: -1000,
+      active: false,
+    }
+
+    const reducedMotion = window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
+
+    function resize() {
+
+      width = section.clientWidth
+      height = section.clientHeight
+
+      const dpr = Math.min(
+        window.devicePixelRatio || 1,
+        1.5
+      )
+
+      canvas.width = width * dpr
+      canvas.height = height * dpr
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+      const count = Math.min(
+        950,
+        Math.floor(width * height / 1000)
+      )
+
+      particles = Array.from(
+        { length: count },
+        () => {
+
+          const x = Math.random() * width
+          const y = Math.random() * height
+
+          return {
+            x,
+            y,
+            baseX: x,
+            baseY: y,
+            size: Math.random() * 0.8 + 0.25,
+            opacity: Math.random() * 0.45 + 0.1,
+            phase: Math.random() * Math.PI * 2,
+          }
+
+        }
+      )
+
+      draw(0)
+
+    }
+
+    function move(event) {
+
+      if (event.pointerType === 'touch') return
+
+      const rect = section.getBoundingClientRect()
+
+      mouse.x = event.clientX - rect.left
+      mouse.y = event.clientY - rect.top
+      mouse.active = true
+
+    }
+
+    function leave() {
+      mouse.active = false
+    }
+
+    function draw(time) {
+
+      ctx.clearRect(0, 0, width, height)
+
+      particles.forEach((particle) => {
+
+        let targetX = particle.baseX
+        let targetY = particle.baseY
+
+        if (!reducedMotion) {
+
+          targetX += Math.sin(
+            time * 0.0005 + particle.phase
+          ) * 3
+
+          targetY += Math.cos(
+            time * 0.0004 + particle.phase
+          ) * 3
+
+        }
+
+        if (mouse.active && !reducedMotion) {
+
+          const dx = particle.baseX - mouse.x
+          const dy = particle.baseY - mouse.y
+
+          const distance = Math.hypot(dx, dy)
+          const radius = 140
+
+          if (distance < radius && distance > 0) {
+
+            const force =
+              (1 - distance / radius) * 50
+
+            targetX += (dx / distance) * force
+            targetY += (dy / distance) * force
+
+          }
+
+        }
+
+        particle.x +=
+          (targetX - particle.x) * 0.075
+
+        particle.y +=
+          (targetY - particle.y) * 0.075
+
+        ctx.beginPath()
+
+        ctx.arc(
+          particle.x,
+          particle.y,
+          particle.size,
+          0,
+          Math.PI * 2
+        )
+
+        ctx.fillStyle =
+          `rgba(233, 213, 255, ${particle.opacity})`
+
+        ctx.fill()
+
+      })
+
+    }
+
+    function animate(time) {
+
+      frame = requestAnimationFrame(animate)
+
+      if (!visible || document.hidden) return
+
+      if (time - lastFrame < 1000 / 60) return
+
+      lastFrame = time
+
+      draw(time)
+
+    }
+
+    const resizeObserver =
+      new ResizeObserver(resize)
+
+    resizeObserver.observe(section)
+
+    const visibilityObserver =
+      new IntersectionObserver(([entry]) => {
+
+        visible = entry.isIntersecting
+
+        if (!visible) mouse.active = false
+
+      })
+
+    visibilityObserver.observe(section)
+
+    section.addEventListener('pointermove', move)
+    section.addEventListener('pointerleave', leave)
+    section.addEventListener('pointercancel', leave)
+
+    resize()
+
+    if (!reducedMotion) {
+
+      frame = requestAnimationFrame(animate)
+
+    }
+
+    return () => {
+
+      cancelAnimationFrame(frame)
+
+      resizeObserver.disconnect()
+      visibilityObserver.disconnect()
+
+      section.removeEventListener('pointermove', move)
+      section.removeEventListener('pointerleave', leave)
+      section.removeEventListener('pointercancel', leave)
+
+    }
+
+  }, [])
+
+  return (
+
+    <canvas
+      ref={canvasRef}
+      className="prime-contact-particles"
+      aria-hidden="true"
+    />
+
+  )
+
+}
+
+
+/* =========================================
+   FAQ & FINAL CONTACT SECTION
+========================================= */
+
+function FAQContactSection({ openBooking }) {
+
+  const [activeFAQs, setActiveFAQs] =
+    useState([0, 1])
+
+  const [copied, setCopied] =
+    useState(false)
+
+  const copyTimer = useRef(null)
+
+
+  /* =========================================
+     YOUR SOCIAL CONTACT DETAILS
+  ========================================= */
+
+  const email = ''
+  const whatsapp = ''
+  const instagram = ''
+  const discord = ''
+
+
+  /* =========================================
+     FAQ DATA
+  ========================================= */
+
+  const faqs = [
+
+    {
+      question:
+        'What information do you need from us?',
+
+      answer:
+        'Share your raw footage, creative brief, reference videos and preferred editing style. Not sure where to start? We will guide you through it.',
+    },
+
+    {
+      question:
+        'How long does video editing take?',
+
+      answer:
+        'Delivery timelines depend on the video format, complexity and project requirements. We discuss your deadline before starting.',
+    },
+
+    {
+      question:
+        'What does working together look like?',
+
+      answer:
+        'We understand your goals, plan the creative direction, edit your content, collect your feedback and deliver the final video.',
+    },
+
+    {
+      question:
+        'Do you design thumbnails?',
+
+      answer:
+        'Yes, we create thumbnails designed around your content, audience and brand identity.',
+    },
+
+    {
+      question:
+        'Do you offer revisions?',
+
+      answer:
+        'Yes. Revision terms are discussed before starting your project.',
+    },
+
+    {
+      question:
+        'What kinds of channels do you work with?',
+
+      answer:
+        'We work with creators, businesses, podcasts, real estate, gaming, talking heads and personal brands.',
+    },
+
+    {
+      question:
+        'How do I get started?',
+
+      answer:
+        'Book a free strategy call with our team to discuss your project and creative requirements.',
+    },
+
+  ]
+
+
+  const points = [
+
+    'Understand your content goals',
+
+    'Explore your creative direction',
+
+    'Build your editing strategy',
+
+  ]
+
+
+  /* =========================================
+     FAQ OPEN / CLOSE
+  ========================================= */
+
+  function toggleFAQ(index) {
+
+    setActiveFAQs((previous) =>
+
+      previous.includes(index)
+
+        ? previous.filter(
+            (item) => item !== index
+          )
+
+        : [...previous, index]
+
+    )
+
+  }
+
+
+  /* =========================================
+     EMAIL COPY
+  ========================================= */
+
+  useEffect(() => {
+
+    return () => clearTimeout(copyTimer.current)
+
+  }, [])
+
+
+  async function copyEmail() {
+
+    if (!email) return
+
+    try {
+
+      await navigator.clipboard.writeText(email)
+
+      setCopied(true)
+
+      clearTimeout(copyTimer.current)
+
+      copyTimer.current = setTimeout(() => {
+
+        setCopied(false)
+
+      }, 2000)
+
+    } catch {
+
+      window.location.href = `mailto:${email}`
+
+    }
+
+  }
+
+
+  /* =========================================
+     CURSOR SPOTLIGHT
+  ========================================= */
+
+  function socialHover(event) {
+
+    const rect =
+      event.currentTarget.getBoundingClientRect()
+
+    event.currentTarget.style.setProperty(
+
+      '--mouse-x',
+
+      `${event.clientX - rect.left}px`
+
+    )
+
+    event.currentTarget.style.setProperty(
+
+      '--mouse-y',
+
+      `${event.clientY - rect.top}px`
+
+    )
+
+  }
+
+
+  /* =========================================
+     OPEN SOCIAL LINKS
+  ========================================= */
+
+  function openSocial(url) {
+
+    if (!url) return
+
+    window.open(
+      url,
+      '_blank',
+      'noopener,noreferrer'
+    )
+
+  }
+
+
+  return (
+
+    <div className="prime-faq-contact">
+
+
+      {/* =====================================
+          FAQ SECTION
+      ===================================== */}
+
+      <section
+        className="prime-faq-section"
+        id="faq"
+      >
+
+
+        {/* LEFT SIDE */}
+
+        <div className="prime-faq-intro">
+
+          <span className="prime-faq-eyebrow">
+
+            <i />
+
+            QUESTIONS
+
+          </span>
+
+
+          <h2 className="prime-faq-heading">
+
+            Good to <em>know.</em>
+
+          </h2>
+
+
+          <p>
+
+            Something else on your mind?
+            Just message us.
+
+          </p>
+
+
+          {/* GLASS ASK ME ANYTHING BUTTON */}
+
+          <button
+            type="button"
+            className="prime-faq-ask"
+            onClick={openBooking}
+          >
+
+            <span>
+
+              Ask me anything
+
+            </span>
+
+
+            <span className="prime-faq-ask-arrow">
+
+              <svg
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+
+                <path d="M7 17L17 7M7 7H17V17" />
+
+              </svg>
+
+            </span>
+
+          </button>
+
+        </div>
+
+
+        {/* RIGHT SIDE FAQ QUESTIONS */}
+
+        <div className="prime-faq-list">
+
+          {faqs.map((faq, index) => {
+
+            const isOpen =
+              activeFAQs.includes(index)
+
+            return (
+
+              <div
+                key={index}
+                className={`prime-faq-item ${
+                  isOpen ? 'is-open' : ''
+                }`}
+              >
+
+                <button
+                  type="button"
+                  className="prime-faq-question"
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-answer-${index}`}
+                  onClick={() => toggleFAQ(index)}
+                >
+
+                  <span>
+
+                    {faq.question}
+
+                  </span>
+
+
+                  <span
+                    className="prime-faq-toggle"
+                    aria-hidden="true"
+                  >
+
+                    <svg viewBox="0 0 24 24">
+
+                      <path d="M5 12H19" />
+
+                      <path d="M12 5V19" />
+
+                    </svg>
+
+                  </span>
+
+                </button>
+
+
+                <div
+                  id={`faq-answer-${index}`}
+                  className="prime-faq-answer"
+                  aria-hidden={!isOpen}
+                >
+
+                  <div className="prime-faq-answer-inner">
+
+                    <p>
+
+                      {faq.answer}
+
+                    </p>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            )
+
+          })}
+
+        </div>
+
+      </section>
+
+
+
+      {/* =====================================
+          FINAL CONTACT SECTION
+      ===================================== */}
+
+      <section
+        className="prime-final-contact"
+        id="contact"
+      >
+
+
+        {/* INTERACTIVE BACKGROUND DOTS */}
+
+        <ContactParticles />
+
+
+        <div className="prime-contact-layout">
+
+
+          {/* LEFT SIDE CONTENT */}
+
+          <div className="prime-contact-copy">
+
+            <h2>
+
+              Let's make your
+
+              <br />
+
+              next video <em>stand out.</em>
+
+            </h2>
+
+
+            <p className="prime-contact-description">
+
+              Turn your raw footage into content
+              that connects, engages and makes an impact.
+
+            </p>
+
+
+            <div className="prime-contact-points">
+
+              {points.map((point, index) => (
+
+                <div
+                  className="prime-contact-point"
+                  key={point}
+                >
+
+                  <span className="prime-contact-number">
+
+                    {index + 1}
+
+                  </span>
+
+
+                  <span>
+
+                    {point}
+
+                  </span>
+
+                </div>
+
+              ))}
+
+            </div>
+
+          </div>
+
+
+
+          {/* =================================
+              RIGHT SIDE CONTACT CARD
+          ================================= */}
+
+          <div
+            className="prime-contact-card"
+            onPointerMove={socialHover}
+          >
+
+            <span className="prime-contact-label">
+
+              <i />
+
+              LET'S CONNECT
+
+            </span>
+
+
+            <h3>
+
+              Pick where to reach us
+
+            </h3>
+
+
+
+            {/* INSTAGRAM */}
+
+            <button
+              type="button"
+              className="prime-social-row prime-social-featured"
+              onPointerMove={socialHover}
+              disabled={!instagram}
+              onClick={() => openSocial(instagram)}
+            >
+
+              <span className="prime-social-icon instagram-icon">
+
+                <SiInstagram />
+
+              </span>
+
+
+              <span className="prime-social-text">
+
+                <strong>
+
+                  Message us on Instagram
+
+                </strong>
+
+                <small>
+
+                  Connect with our team
+
+                </small>
+
+              </span>
+
+
+              <span className="prime-social-arrow">
+
+                <svg viewBox="0 0 24 24">
+
+                  <path d="M5 12H19M13 6L19 12L13 18" />
+
+                </svg>
+
+              </span>
+
+            </button>
+
+
+
+            {/* GMAIL */}
+
+            <div
+              className="prime-social-row"
+              onPointerMove={socialHover}
+            >
+
+              <span className="prime-social-icon email-icon">
+
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+
+                  <path
+                    fill="#4285F4"
+                    d="M2 6V19H6V9Z"
+                  />
+
+                  <path
+                    fill="#34A853"
+                    d="M18 9V19H22V6Z"
+                  />
+
+                  <path
+                    fill="#EA4335"
+                    d="M6 5L12 10L18 5V10L12 15L6 10Z"
+                  />
+
+                  <path
+                    fill="#C5221F"
+                    d="M2 6Q2 2 6 5V10Z"
+                  />
+
+                  <path
+                    fill="#FBBC04"
+                    d="M18 5Q22 2 22 6L18 10Z"
+                  />
+
+                </svg>
+
+              </span>
+
+
+              <span className="prime-social-text">
+
+                <strong>
+
+                  Send us an email
+
+                </strong>
+
+                <small>
+
+                  {email || 'Email our team'}
+
+                </small>
+
+              </span>
+
+
+              <button
+                type="button"
+                className="prime-social-copy"
+                disabled={!email}
+                onClick={copyEmail}
+              >
+
+                {copied ? 'Copied!' : 'Copy'}
+
+              </button>
+
+            </div>
+
+
+
+            {/* WHATSAPP */}
+
+            <button
+              type="button"
+              className="prime-social-row"
+              onPointerMove={socialHover}
+              disabled={!whatsapp}
+              onClick={() =>
+
+                openSocial(
+                  `https://wa.me/${whatsapp.replace(/\D/g, '')}`
+                )
+
+              }
+            >
+
+              <span className="prime-social-icon whatsapp-icon">
+
+                <SiWhatsapp />
+
+              </span>
+
+
+              <span className="prime-social-text">
+
+                <strong>
+
+                  WhatsApp
+
+                </strong>
+
+                <small>
+
+                  {whatsapp || 'Chat with us'}
+
+                </small>
+
+              </span>
+
+
+              <span className="prime-social-arrow">
+
+                <svg viewBox="0 0 24 24">
+
+                  <path d="M5 12H19M13 6L19 12L13 18" />
+
+                </svg>
+
+              </span>
+
+            </button>
+
+
+
+            {/* DISCORD */}
+
+            <button
+              type="button"
+              className="prime-social-row"
+              onPointerMove={socialHover}
+              disabled={!discord}
+              onClick={() => openSocial(discord)}
+            >
+
+              <span className="prime-social-icon discord-icon">
+
+                <SiDiscord />
+
+              </span>
+
+
+              <span className="prime-social-text">
+
+                <strong>
+
+                  Discord
+
+                </strong>
+
+                <small>
+
+                  Message us directly
+
+                </small>
+
+              </span>
+
+
+              <span className="prime-social-arrow">
+
+                <svg viewBox="0 0 24 24">
+
+                  <path d="M5 12H19M13 6L19 12L13 18" />
+
+                </svg>
+
+              </span>
+
+            </button>
+
+
+
+            <p className="prime-contact-note">
+
+              No commitment. Just great ideas.
+
+            </p>
+
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+
+  )
+
+}
+
 
 /* =========================
    MAIN APP
 ========================= */
 
 function App() {
+
+useEffect(() => {
+  if (
+    window.matchMedia(
+      '(prefers-reduced-motion: reduce)'
+    ).matches
+  ) return
+
+  const lenis = new Lenis({
+    lerp: 0.14,
+    smoothWheel: true,
+    wheelMultiplier: 1,
+    syncTouch: false,
+    autoRaf: true,
+
+    prevent: (node) =>
+      Boolean(
+        node.closest?.(
+          '.modal-backdrop, .plan-overlay, [role="dialog"], [data-lenis-prevent], input, textarea, select'
+        )
+      ),
+  })
+
+  return () => {
+    lenis.destroy()
+  }
+}, [])
 
   /* ========================================
      DYNAMIC NICHES
@@ -2102,6 +5128,19 @@ useEffect(() => {
 }, [])
   const [liveProjects, setLiveProjects] = useState(projects)
   const [liveThumbnails, setLiveThumbnails] = useState(thumbnails)
+  // DYNAMIC PROJECT CATEGORIES
+
+  const [projectCategories, setProjectCategories] = useState({
+    short: [],
+    long: [],
+  })
+
+  // DYNAMIC THUMBNAIL CATEGORIES
+
+  const [thumbnailCategories, setThumbnailCategories] = useState({
+    short: [],
+    long: [],
+  })
   const [liveServices, setLiveServices] = useState(services)
   const [liveMilestones, setLiveMilestones] = useState(aboutMilestones)
   const [livePricing, setLivePricing] = useState([])
@@ -2158,9 +5197,15 @@ useEffect(() => {
       if (!active) return
 
       results.forEach((result, index) => {
-        if (result.status !== 'fulfilled' || !result.value.length) return
+        if (result.status !== 'fulfilled') return
 
         const key = jobs[index][0]
+
+        if (
+          !result.value.length &&
+          key !== 'projects' &&
+          key !== 'thumbnails'
+        ) return
 
         if (key === 'projects') {
           setLiveProjects(result.value.map(normalizeProject))
@@ -2244,18 +5289,68 @@ useEffect(() => {
           : 'home'
   })
 
+  // LOAD DYNAMIC CATEGORIES AND PROJECTS
+
+  useEffect(() => {
+    if (page === 'admin') return
+
+    let active = true
+
+    const refreshCategories = async () => {
+      const results = await Promise.allSettled([
+        fetchCategories('project_categories'),
+        fetchCategories('thumbnail_categories'),
+        fetchPublicRows('projects'),
+        fetchPublicRows('thumbnails'),
+      ])
+
+      if (!active) return
+
+      if (results[0].status === 'fulfilled') {
+        setProjectCategories(results[0].value)
+      }
+
+      if (results[1].status === 'fulfilled') {
+        setThumbnailCategories(results[1].value)
+      }
+
+      if (results[2].status === 'fulfilled') {
+        setLiveProjects(
+          results[2].value.map(normalizeProject)
+        )
+      }
+
+      if (results[3].status === 'fulfilled') {
+        setLiveThumbnails(
+          results[3].value.map(normalizeThumbnail)
+        )
+      }
+    }
+
+    refreshCategories()
+
+    window.addEventListener('focus', refreshCategories)
+
+    return () => {
+      active = false
+
+      window.removeEventListener(
+        'focus',
+        refreshCategories
+      )
+    }
+  }, [page])
+
   const [bookingOpen, setBookingOpen] = useState(false)
   const [calculatorOpen, setCalculatorOpen] = useState(false)
 
   const [format, setFormat] = useState('long')
   const [niche, setNiche] = useState('All')
 
-  const [thumbFormat, setThumbFormat] = useState('short')
+  const [thumbFormat, setThumbFormat] = useState('long')
   const [thumbNiche, setThumbNiche] = useState('All')
-  const [thumbIndex, setThumbIndex] = useState(0)
-  const [compare, setCompare] = useState(50)
 
-  const [scrollProgress, setScrollProgress] = useState(0)
+  const scrollBarRef = useRef(null)
 
   function navigate(path) {
     const nextPage =
@@ -2300,43 +5395,110 @@ useEffect(() => {
   }, [])
 
   function toggleTheme() {
-  const nextTheme = theme === 'dark' ? 'light' : 'dark'
 
-  setTheme(nextTheme)
+    const root = document.documentElement
 
-  try {
-    localStorage.setItem('prime-theme', nextTheme)
-  } catch {
-    console.warn('Theme preference could not be saved.')
+    if (root.classList.contains('theme-switching')) return
+
+    const nextTheme = theme === 'dark' ? 'light' : 'dark'
+
+    const applyTheme = () => {
+
+      setTheme(nextTheme)
+
+      root.style.colorScheme = nextTheme
+
+      try {
+        localStorage.setItem('prime-theme', nextTheme)
+      } catch {
+        console.warn('Theme preference could not be saved.')
+      }
+
+    }
+
+    if (
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      applyTheme()
+      return
+    }
+
+    root.classList.add('theme-switching')
+
+    root.classList.add('theme-blur-out')
+
+    setTimeout(() => {
+
+      applyTheme()
+
+      requestAnimationFrame(() => {
+
+        requestAnimationFrame(() => {
+
+          root.classList.remove('theme-blur-out')
+
+          root.classList.add('theme-blur-in')
+
+          setTimeout(() => {
+
+            root.classList.remove(
+              'theme-switching',
+              'theme-blur-in'
+            )
+
+          }, 320)
+
+        })
+
+      })
+
+    }, 180)
+
   }
-}
   useEffect(() => {
     document.documentElement.style.colorScheme = theme
   }, [theme])
 
-  useEffect(() => {
-    const update = () => {
+useEffect(() => {
+  let frame = 0
+
+  const update = () => {
+    if (frame) return
+
+    frame = requestAnimationFrame(() => {
+      frame = 0
+
       const max =
-        document.documentElement.scrollHeight - window.innerHeight
+        document.documentElement.scrollHeight -
+        window.innerHeight
 
-      setScrollProgress(
-        max > 0 ? window.scrollY / max : 0
-      )
-    }
+      const progress =
+        max > 0
+          ? Math.min(1, Math.max(0, window.scrollY / max))
+          : 0
 
-    window.addEventListener('scroll', update, {
-      passive: true,
+      if (scrollBarRef.current) {
+        scrollBarRef.current.style.transform =
+          `scaleX(${progress})`
+      }
     })
+  }
 
-    window.addEventListener('resize', update)
+  window.addEventListener('scroll', update, {
+    passive: true,
+  })
 
-    update()
+  window.addEventListener('resize', update)
 
-    return () => {
-      window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-    }
-  }, [page])
+  update()
+
+  return () => {
+    cancelAnimationFrame(frame)
+
+    window.removeEventListener('scroll', update)
+    window.removeEventListener('resize', update)
+  }
+}, [page])
 
   useEffect(() => {
     const elements = document.querySelectorAll('.reveal')
@@ -2370,9 +5532,29 @@ useEffect(() => {
     return () => observer.disconnect()
   }, [page])
 
-  const workCategories = format === 'short'
-    ? ['All', 'Real Estate', 'Gaming', 'Talking Heads', 'Clipping']
-    : ['All', 'Real Estate', 'Gaming', 'Talking Heads', 'Vlogs', 'Podcast']
+  // DYNAMIC PROJECT CATEGORY FILTERS
+
+  const workCategories = useMemo(
+    () =>
+      buildCategories(
+        projectCategories,
+        liveProjects,
+        format
+      ),
+    [projectCategories, liveProjects, format]
+  )
+
+  // DYNAMIC THUMBNAIL CATEGORY FILTERS
+
+  const thumbCategories = useMemo(
+    () =>
+      buildCategories(
+        thumbnailCategories,
+        liveThumbnails,
+        thumbFormat
+      ),
+    [thumbnailCategories, liveThumbnails, thumbFormat]
+  )
 
   const visibleProjects = useMemo(
     () =>
@@ -2385,52 +5567,25 @@ useEffect(() => {
   )
 
   const previewProjects = visibleProjects.slice(
-  0,
-  format === 'short' ? 10 : 9
-)
+    0,
+    format === 'short' ? 10 : 9
+  )
+  
   const visibleThumbs = useMemo(() => {
-    const adminMatches = liveThumbnails.filter((thumb) => {
-      const itemFormat = String(thumb.format || '').trim().toLowerCase()
+    return liveThumbnails.filter((thumb) => {
+      const itemFormat = String(thumb.format || '')
+        .trim()
+        .toLowerCase()
 
       return (
         itemFormat === thumbFormat &&
-        (thumbNiche === 'All' || thumb.niche === thumbNiche)
-      )
-    })
-
-    if (adminMatches.length > 0) {
-      return adminMatches
-    }
-
-    return thumbnails.filter((thumb) => {
-      const itemFormat = String(thumb.format || '').trim().toLowerCase()
-
-      return (
-        itemFormat === thumbFormat &&
-        (thumbNiche === 'All' || thumb.niche === thumbNiche)
+        (
+          thumbNiche === 'All' ||
+          thumb.niche === thumbNiche
+        )
       )
     })
   }, [liveThumbnails, thumbFormat, thumbNiche])
-
-  const currentThumb = visibleThumbs[thumbIndex]
-
-  function changeThumbFilter(value) {
-    setThumbNiche(value)
-    setThumbIndex(0)
-    setCompare(50)
-  }
-
-  function moveThumb(direction) {
-    if (!visibleThumbs.length) return
-
-    setThumbIndex(
-      (index) =>
-        (index + direction + visibleThumbs.length) %
-        visibleThumbs.length
-    )
-
-    setCompare(50)
-  }
 
   const openBooking = () => setBookingOpen(true)
   const openCalculator = () => setCalculatorOpen(true)
@@ -2446,6 +5601,7 @@ useEffect(() => {
       <>
         <WorkPage
           projects={liveProjects}
+          projectCategories={projectCategories}
           navigate={navigate}
           openBooking={openBooking}
           theme={theme}
@@ -2483,12 +5639,13 @@ useEffect(() => {
   /* HOME PAGE */
   return (
     <div className="site-shell" data-theme={theme}>
-      <div
-        className="scroll-bar"
-        style={{
-          transform: `scaleX(${scrollProgress})`,
-        }}
-      />
+     <div
+  ref={scrollBarRef}
+  className="scroll-bar"
+  style={{
+    transform: 'scaleX(0)',
+  }}
+/>
 
       <div className="ambient-glow" />
 
@@ -2503,6 +5660,8 @@ useEffect(() => {
      {/* HERO */}
 
 <section className="hero hero-split">
+
+  <HeroUniverse />
 
   {/* LEFT SIDE CONTENT */}
 
@@ -2780,225 +5939,130 @@ useEffect(() => {
 
       {/* WHY CHOOSE PRIME PRODUCTIONS */}
 
-<section className="prime-why-section" id="why-choose-us">
-
-  <div className="prime-why-heading">
-
-    <div className="prime-why-label">
-      <span className="prime-why-dot"></span>
-      WHY WORK WITH US
-    </div>
-
-    <h2>
-      Why Choose <span>Prime Productions?</span>
-    </h2>
-
-    <p>
-      We're not just editors – we're your creative partners
-    </p>
-
-  </div>
-
-  <div className="prime-why-grid">
-
-    {/* CARD 1 */}
-
-    <div className="prime-glass-card">
-
-      <div className="prime-glass-icon">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-        </svg>
-      </div>
-
-      <h3>Lightning Fast</h3>
-
-      <p>
-        24–48 hour turnaround on most projects
-      </p>
-
-    </div>
-
-    {/* CARD 2 */}
-
-    <div className="prime-glass-card">
-
-      <div className="prime-glass-icon">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
-        </svg>
-      </div>
-
-      <h3>Quality Guaranteed</h3>
-
-      <p>
-        Unlimited revisions until you're satisfied
-      </p>
-
-    </div>
-
-    {/* CARD 3 */}
-
-    <div className="prime-glass-card">
-
-      <div className="prime-glass-icon">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l4 2" />
-        </svg>
-      </div>
-
-      <h3>24/7 Support</h3>
-
-      <p>
-        Always available to answer your questions
-      </p>
-
-    </div>
-
-    {/* CARD 4 */}
-
-    <div className="prime-glass-card">
-
-      <div className="prime-glass-icon">
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.9L3 21l1.9-5.7a9 9 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8v.5z" />
-        </svg>
-      </div>
-
-      <h3>Direct Communication</h3>
-
-      <p>
-        Chat directly with your editor
-      </p>
-
-    </div>
-
-  </div>
-
-</section>
+      <WhyChooseSection />
 
       
       {/* THUMBNAILS */}
-      <section className="wrap section thumbnails-section" id="thumbs">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">THUMBNAIL SHOWCASE</span>
-            <h2>DESIGNED TO GET CLICKS.</h2>
-            <p>Every thumbnail has a story. Every click starts one.</p>
+
+      <section
+        className="wrap section thumbnails-section"
+        id="thumbs"
+      >
+
+        <div className="thumbnail-showcase-header">
+
+          <div className="thumbnail-showcase-heading">
+
+            <span className="eyebrow">
+              THUMBNAIL SHOWCASE
+            </span>
+
+            <h2>
+              DESIGNED TO GET <em>CLICKS.</em>
+            </h2>
+
+            <p>
+              Every thumbnail has a story. Every click starts one.
+            </p>
+
           </div>
-        </div>
 
-        <div className="thumb-format-tabs">
-          <button
-            className={thumbFormat === 'long' ? 'active' : ''}
-            onClick={() => {
-              setThumbFormat('long')
-              setThumbIndex(0)
-              setThumbNiche('All')
-            }}
-          >
-            Long-form
-          </button>
+          {/* FORMAT SWITCH */}
 
-          <button
-            className={thumbFormat === 'short' ? 'active' : ''}
-            onClick={() => {
-              setThumbFormat('short')
-              setThumbIndex(0)
-              setThumbNiche('All')
-            }}
-          >
-            Short-form
-          </button>
-        </div>
+          <div className="thumbnail-format-switch">
 
-        <div className="thumb-category-tabs">
-          {['All', 'Real Estate', 'Gaming', 'Talking Heads'].map((category) => (
             <button
+              type="button"
+              className={thumbFormat === 'long' ? 'active' : ''}
+              onClick={() => {
+                setThumbFormat('long')
+                setThumbNiche('All')
+              }}
+            >
+              Long-form
+            </button>
+
+            <button
+              type="button"
+              className={thumbFormat === 'short' ? 'active' : ''}
+              onClick={() => {
+                setThumbFormat('short')
+                setThumbNiche('All')
+              }}
+            >
+              Short-form
+            </button>
+
+          </div>
+
+        </div>
+
+        {/* DYNAMIC CATEGORY FILTERS */}
+
+        <div className="thumbnail-filter-row">
+
+          {thumbCategories.map((category) => (
+
+            <button
+              type="button"
               key={category}
               className={thumbNiche === category ? 'active' : ''}
-              onClick={() => changeThumbFilter(category)}
+              onClick={() => setThumbNiche(category)}
             >
               {category}
             </button>
+
           ))}
+
         </div>
 
-        {currentThumb && (
-          <>
-            <div className={`thumb-feature ${thumbFormat}`}>
-              {currentThumb.image_url ? (
+        {/* THUMBNAIL SHOWCASE GRID */}
+
+        <div className={`thumbnail-gallery ${thumbFormat}`}>
+
+          {visibleThumbs.map((thumb, index) => (
+
+            <article
+              className="thumbnail-gallery-card"
+              key={thumb.id || `${thumb.title}-${index}`}
+            >
+
+              {thumb.image_url ? (
+
                 <img
-                  src={currentThumb.image_url}
-                  alt={currentThumb.title}
+                  src={thumb.image_url}
+                  alt={thumb.title}
+                  loading="lazy"
                 />
+
               ) : (
-                <div className={`thumb-feature-placeholder ${String(currentThumb.niche).toLowerCase().replaceAll(' ', '-')}`}>
-                  <span>{currentThumb.niche}</span>
-                  <h2>{currentThumb.after || currentThumb.title}</h2>
+
+                <div className="thumbnail-gallery-placeholder">
+
+                  <span>{thumb.niche}</span>
+
+                  <h3>{thumb.after || thumb.title}</h3>
+
                   <small>PRIME PRODUCTIONS</small>
+
                 </div>
+
               )}
-            </div>
 
-            <div className={`thumb-controls thumb-controls-${thumbFormat}`}>
-              <span>
-                {String(thumbIndex + 1).padStart(2, '0')} /{' '}
-                {String(visibleThumbs.length).padStart(2, '0')}
-              </span>
+            </article>
 
-              <button
-                className="thumb-arrow"
-                onClick={() => moveThumb(-1)}
-                aria-label="Previous thumbnail"
-              >
-                ←
-              </button>
+          ))}
 
-              <button
-                className="thumb-arrow"
-                onClick={() => moveThumb(1)}
-                aria-label="Next thumbnail"
-              >
-                →
-              </button>
-            </div>
-          </>
+        </div>
+
+        {visibleThumbs.length === 0 && (
+          <p className="empty-state">
+            No thumbnails available.
+          </p>
         )}
 
-        {!currentThumb && (
-          <p className="empty-state">No thumbnails available.</p>
-        )}
       </section>
+
       {/* SERVICES */}
       <section
         className="wrap section services-section"
@@ -3103,10 +6167,22 @@ useEffect(() => {
         </button>
       </section>
 
+      {/* FAQ & FINAL CONTACT */}
+
+      <FAQContactSection openBooking={openBooking} />
+
       {/* FOOTER */}
       <footer>
         <div className="footer-brand">
-          Prime Productions
+          <img
+            src={
+              theme === 'light'
+                ? '/images/Primedit-Final-01.png'
+                : '/images/Primedit-Final-05.png'
+            }
+            alt="Primedit Productions"
+            className="footer-brand-logo"
+          />
         </div>
 
         <p>Creative editing for content that connects.</p>
