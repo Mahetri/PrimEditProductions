@@ -2362,12 +2362,122 @@ function CalculatorModal({
   )
 }
 
+const defaultHeaderSettings = {
+  light_logo: '/images/Primedit-Final-01.png',
+  dark_logo: '/images/Primedit-Final-05.png',
+  button_text: 'Book a Call →',
+  button_redirect: 'booking',
+  button_visible: true,
+
+  menus: [
+    { id: 'work', label: 'Work', url: '/work', visible: true },
+    { id: 'thumbs', label: 'Thumbnails', url: '/#thumbs', visible: true },
+    { id: 'niches', label: 'Niches', url: '/#niches', visible: true },
+    { id: 'services', label: 'What we do', url: '/#services', visible: true },
+    { id: 'pricing', label: 'Pricing', url: '/#pricing', visible: true },
+    { id: 'about', label: 'About', url: '/about', visible: true },
+  ],
+}
+
+function resolveHeaderLogo(value) {
+  if (!value) return ''
+
+  return value.startsWith('/uploads/')
+    ? assetUrl(value)
+    : value
+}
+
 
 /* =========================
    HEADER
 ========================= */
 
 function Header({ theme, toggleTheme, navigate, openBooking }) {
+
+  const [headerSettings, setHeaderSettings] =
+    useState(defaultHeaderSettings)
+
+  useEffect(() => {
+
+    let mounted = true
+
+    async function loadHeaderSettings() {
+
+      try {
+
+        const response = await fetch(
+          `${API}/api/public/site-content/header_settings`,
+          { cache: 'no-store' }
+        )
+
+        if (!response.ok) return
+
+        const result = await response.json()
+
+        const data = parseJsonField(result.data, {})
+
+        if (
+          mounted &&
+          data &&
+          typeof data === 'object' &&
+          !Array.isArray(data)
+        ) {
+          setHeaderSettings({
+            ...defaultHeaderSettings,
+            ...data,
+            menus: Array.isArray(data.menus)
+              ? data.menus
+              : defaultHeaderSettings.menus,
+          })
+        }
+
+      } catch (error) {
+        console.error('Header settings:', error)
+      }
+
+    }
+
+    loadHeaderSettings()
+
+    window.addEventListener(
+      'focus',
+      loadHeaderSettings
+    )
+
+    return () => {
+      mounted = false
+
+      window.removeEventListener(
+        'focus',
+        loadHeaderSettings
+      )
+    }
+
+  }, [])
+
+  function handleHeaderLink(url) {
+
+    if (url === 'booking') {
+      openBooking()
+      return
+    }
+
+    if (typeof url !== 'string') return
+
+    if (/^https?:\/\//i.test(url)) {
+      window.open(
+        url,
+        '_blank',
+        'noopener,noreferrer'
+      )
+      return
+    }
+
+    if (/^\/(?!\/|\\)[^\s\\]*$/.test(url)) {
+      navigate(url)
+    }
+
+  }
   const [activeNav, setActiveNav] = useState(() => {
     if (window.location.pathname === '/work') return 'work'
     if (window.location.pathname === '/about') return 'about'
@@ -2418,11 +2528,11 @@ function scrollToTop() {
           }}
         >
           <img
-            src={
+            src={resolveHeaderLogo(
               theme === 'light'
-                ? '/images/Primedit-Final-01.png'
-                : '/images/Primedit-Final-05.png'
-            }
+                ? headerSettings.light_logo
+                : headerSettings.dark_logo
+            )}
             alt="Primedit Productions"
             className="header-brand-logo"
           />
@@ -2430,80 +2540,39 @@ function scrollToTop() {
 
         <nav className="glass-navbar">
 
-    <a
-      href="/work"
-      className={activeNav === 'work' ? 'active' : ''}
-      onClick={(event) => {
-        event.preventDefault()
-        setActiveNav('work')
-        navigate('/work')
-      }}
-    >
-      Work
-    </a>
+          {headerSettings.menus
+            .filter(item => item.visible !== false)
+            .map(item => (
 
-    <a
-      href="/#thumbs"
-      className={activeNav === 'thumbs' ? 'active' : ''}
-      onClick={(event) => {
-        event.preventDefault()
-        setActiveNav('thumbs')
-        goToSection('thumbs')
-      }}
-    >
-      Thumbnails
-    </a>
+              <a
+                key={item.id}
+                href={
+                  /^https?:\/\//i.test(item.url) ||
+                  /^\/(?!\/|\\)[^\s\\]*$/.test(item.url)
+                    ? item.url
+                    : '#'
+                }
+                className={
+                  activeNav === item.id
+                    ? 'active'
+                    : ''
+                }
+                onClick={event => {
 
-    <a
-      href="/#niches"
-      className={activeNav === 'niches' ? 'active' : ''}
-      onClick={(event) => {
-        event.preventDefault()
-        setActiveNav('niches')
-        goToSection('niches')
-      }}
-    >
-      Niches
-    </a>
+                  event.preventDefault()
 
-    <a
-      href="/#services"
-      className={activeNav === 'services' ? 'active' : ''}
-      onClick={(event) => {
-        event.preventDefault()
-        setActiveNav('services')
-        goToSection('services')
-      }}
-    >
-      What we do
-    </a>
+                  setActiveNav(item.id)
 
-    <a
-      href="/#pricing"
-      className={activeNav === 'pricing' ? 'active' : ''}
-      onClick={(event) => {
-        event.preventDefault()
-        setActiveNav('pricing')
-        goToSection('pricing')
-      }}
-    >
-      Pricing
-    </a>
+                  handleHeaderLink(item.url)
 
-    <a
-      href="/about"
-      className={activeNav === 'about' ? 'active' : ''}
-      onClick={(event) => {
-        event.preventDefault()
-        setActiveNav('about')
-        navigate('/about')
-      }}
-    >
-      About
-    </a>
+                }}
+              >
+                {item.label}
+              </a>
 
-  </nav>
+            ))}
 
+        </nav>
         <div className="header-actions">
           {showScrollTop && createPortal(
   <button
@@ -2561,13 +2630,21 @@ function scrollToTop() {
   </svg>
 </button>
 
-          <button
-            type="button"
-            className="btn-ghost"
-            onClick={openBooking}
-          >
-            Book a Call →
-          </button>
+          {headerSettings.button_visible !== false && (
+
+            <button
+              type="button"
+              className="btn-ghost"
+              onClick={() =>
+                handleHeaderLink(
+                  headerSettings.button_redirect
+                )
+              }
+            >
+              {headerSettings.button_text}
+            </button>
+
+          )}
         </div>
       </header>
     </div>
@@ -4086,6 +4163,128 @@ function animate(time) {
   )
 }
 
+const defaultWhySettings = {
+  type: 'settings',
+  label: 'WHY WORK WITH US',
+  heading: 'Why Choose',
+  highlight: 'Prime Productions?',
+  description: "We're not just editors – we're your creative partners",
+  visible: true,
+}
+
+const defaultWhyCards = [
+  {
+    id: 'why-1',
+    title: 'Lightning Fast',
+    description: '24–48 hour turnaround on most projects',
+    icon: 'zap',
+    visible: true,
+  },
+  {
+    id: 'why-2',
+    title: 'Quality Guaranteed',
+    description: "Unlimited revisions until you're satisfied",
+    icon: 'shield',
+    visible: true,
+  },
+  {
+    id: 'why-3',
+    title: '24/7 Support',
+    description: 'Always available to answer your questions',
+    icon: 'clock',
+    visible: true,
+  },
+  {
+    id: 'why-4',
+    title: 'Direct Communication',
+    description: 'Chat directly with your editor',
+    icon: 'message',
+    visible: true,
+  },
+]
+
+function WhyCardIcon({ type }) {
+
+  switch (type) {
+
+    case 'zap':
+      return (
+        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+      )
+
+    case 'shield':
+      return (
+        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
+      )
+
+    case 'clock':
+      return (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l4 2" />
+        </>
+      )
+
+    case 'message':
+      return (
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.9L3 21l1.9-5.7a9 9 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8v.5z" />
+      )
+
+    case 'camera':
+      return (
+        <>
+          <path d="M3 6H7L9 3H15L17 6H21V21H3Z" />
+          <circle cx="12" cy="13" r="4" />
+        </>
+      )
+
+    case 'video':
+      return (
+        <>
+          <rect x="2" y="5" width="14" height="14" rx="2" />
+          <path d="M16 10L22 6V18L16 14" />
+        </>
+      )
+
+    case 'star':
+      return (
+        <path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8Z" />
+      )
+
+    case 'check':
+      return (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M7 12L10 15L17 8" />
+        </>
+      )
+
+    case 'headphones':
+      return (
+        <>
+          <path d="M3 14V11A9 9 0 0 1 21 11V14" />
+          <rect x="3" y="12" width="5" height="8" rx="2" />
+          <rect x="16" y="12" width="5" height="8" rx="2" />
+        </>
+      )
+
+    case 'target':
+      return (
+        <>
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="6" />
+          <circle cx="12" cy="12" r="2" />
+        </>
+      )
+
+    default:
+      return null
+
+  }
+
+}
+
+
 function WhyChooseSection() {
   const [selected, setSelected] = useState(0)
   const [hovered, setHovered] = useState(null)
@@ -4093,42 +4292,110 @@ function WhyChooseSection() {
   const sectionRef = useRef(null)
   const canvasRef = useRef(null)
 
-  const active = hovered ?? selected
+  const [whySettings, setWhySettings] =
+    useState(defaultWhySettings)
 
-  const cards = [
-    {
-      title: 'Lightning Fast',
-      description: '24–48 hour turnaround on most projects',
-      icon: (
-        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
-      )
-    },
-    {
-      title: 'Quality Guaranteed',
-      description: "Unlimited revisions until you're satisfied",
-      icon: (
-        <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" />
-      )
-    },
-    {
-      title: '24/7 Support',
-      description: 'Always available to answer your questions',
-      icon: (
-        <>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l4 2" />
-        </>
-      )
-    },
-    {
-      title: 'Direct Communication',
-      description: 'Chat directly with your editor',
-      icon: (
-        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.8-.9L3 21l1.9-5.7a9 9 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8v.5z" />
-      )
+  const [whyCards, setWhyCards] =
+    useState(defaultWhyCards)
+
+  useEffect(() => {
+
+    let mounted = true
+
+    async function loadWhyContent() {
+
+      try {
+
+        const response = await fetch(
+          `${API}/api/public/site-content/why_choose_us`,
+          { cache: 'no-store' }
+        )
+
+        if (!response.ok) return
+
+        const result = await response.json()
+
+        const data = parseJsonField(
+          result.data,
+          []
+        )
+
+        if (
+          !mounted ||
+          !Array.isArray(data)
+        ) return
+
+        if (!data.length) {
+          setWhySettings(defaultWhySettings)
+          setWhyCards(defaultWhyCards)
+          return
+        }
+
+        const settings = data.find(
+          item => item.type === 'settings'
+        )
+
+        const items = data.filter(
+          item =>
+            item.type !== 'settings' &&
+            typeof item.title === 'string'
+        )
+
+        setWhySettings({
+          ...defaultWhySettings,
+          ...settings,
+        })
+
+        setWhyCards(items)
+        setSelected(0)
+        setHovered(null)
+
+      } catch (error) {
+
+        console.error(
+          'Why Choose Us loading error:',
+          error
+        )
+
+      }
+
     }
-  ]
 
+    loadWhyContent()
+
+    window.addEventListener(
+      'focus',
+      loadWhyContent
+    )
+
+    return () => {
+
+      mounted = false
+
+      window.removeEventListener(
+        'focus',
+        loadWhyContent
+      )
+
+    }
+
+  }, [])
+
+  const cards = whyCards.filter(
+    card => card.visible !== false
+  )
+
+  const active = Math.max(
+    0,
+    Math.min(
+      hovered ?? selected,
+      cards.length - 1
+    )
+  )
+
+  const sectionVisible =
+    whySettings.visible !== false &&
+    cards.length > 0
   /* FLOATING MEDIA BACKGROUND */
 
   useEffect(() => {
@@ -4412,7 +4679,9 @@ function animate(time) {
       )
     }
 
-  }, [])
+  }, [sectionVisible])
+
+  if (!sectionVisible) return null
 
 
   return (
@@ -4437,16 +4706,17 @@ function animate(time) {
 
           <span className="why-premium-dot" />
 
-          WHY WORK WITH US
+          {whySettings.label}
 
         </div>
 
         <h2>
-          Why Choose <span>Prime Productions?</span>
+          {whySettings.heading}{' '}
+          <span>{whySettings.highlight}</span>
         </h2>
 
         <p>
-          We're not just editors – we're your creative partners
+          {whySettings.description}
         </p>
 
       </div>
@@ -4455,23 +4725,37 @@ function animate(time) {
       {/* TIMELINE AND CARDS */}
 
       <div
-        className="why-premium-grid"
+        className={`why-premium-grid ${
+          cards.length > 4
+            ? 'why-multiple-rows'
+            : ''
+        }`}
+        style={{
+          '--why-columns': Math.min(cards.length, 4),
+        }}
         onPointerLeave={() => setHovered(null)}
       >
 
-        <div
-          className="why-timeline-track"
-          aria-hidden="true"
-        >
+        {cards.length > 1 &&
+        cards.length <= 4 && (
 
           <div
-            className="why-timeline-fill"
-            style={{
-              width: `${active / 3 * 100}%`
-            }}
-          />
+            className="why-timeline-track"
+            aria-hidden="true"
+          >
 
-        </div>
+            <div
+              className="why-timeline-fill"
+              style={{
+                width: `${
+                  (active / (cards.length - 1)) * 100
+                }%`
+              }}
+            />
+
+          </div>
+
+        )}
 
 
         {cards.map((card, index) => (
@@ -4480,7 +4764,7 @@ function animate(time) {
 
             type="button"
 
-            key={card.title}
+            key={card.id}
 
             className={`
               why-premium-step
@@ -4521,7 +4805,7 @@ function animate(time) {
                   aria-hidden="true"
                 >
 
-                  {card.icon}
+                  <WhyCardIcon type={card.icon} />
 
                 </svg>
 
@@ -4781,7 +5065,11 @@ function ContactParticles() {
    FAQ & FINAL CONTACT SECTION
 ========================================= */
 
-function FAQContactSection({ openBooking }) {
+function FAQContactSection({
+  openBooking,
+  openCalculator,
+  navigate,
+}) {
 
   const [activeFAQs, setActiveFAQs] =
     useState([0, 1])
@@ -4806,7 +5094,7 @@ function FAQContactSection({ openBooking }) {
      FAQ DATA
   ========================================= */
 
-  const faqs = [
+  const defaultFAQs = [
 
     {
       question:
@@ -4865,6 +5153,143 @@ function FAQContactSection({ openBooking }) {
     },
 
   ]
+
+  const defaultFAQSettings = {
+    label: 'QUESTIONS',
+    heading: 'Good to',
+    highlight: 'know.',
+    description: 'Something else on your mind? Just message us.',
+    button_text: 'Ask me anything',
+    button_redirect: 'booking',
+    button_visible: true,
+    visible: true,
+  }
+
+  const [faqSettings, setFAQSettings] =
+    useState(defaultFAQSettings)
+
+  const [liveFAQs, setLiveFAQs] =
+    useState(defaultFAQs)
+
+  useEffect(() => {
+
+    let mounted = true
+
+    async function loadFAQs() {
+
+      try {
+
+        const response = await fetch(
+          `${API}/api/public/site-content/faqs`,
+          { cache: 'no-store' }
+        )
+
+        if (!response.ok) return
+
+        const result = await response.json()
+
+        const data = parseJsonField(
+          result.data,
+          []
+        )
+
+        if (
+          !mounted ||
+          !Array.isArray(data) ||
+          !data.length
+        ) return
+
+        const settings = data.find(
+          item => item.type === 'settings'
+        )
+
+        const items = data.filter(
+          item =>
+            item.type !== 'settings' &&
+            typeof item.question === 'string'
+        )
+
+        setFAQSettings({
+          ...defaultFAQSettings,
+          ...settings,
+        })
+
+        setLiveFAQs(items)
+        setActiveFAQs([0, 1])
+
+      } catch (error) {
+
+        console.error('FAQ loading error:', error)
+
+      }
+
+    }
+
+    loadFAQs()
+
+    window.addEventListener('focus', loadFAQs)
+
+    return () => {
+
+      mounted = false
+
+      window.removeEventListener(
+        'focus',
+        loadFAQs
+      )
+
+    }
+
+  }, [])
+
+  const faqs = liveFAQs.filter(
+    faq => faq.visible !== false
+  )
+
+  function handleFAQRedirect() {
+
+    switch (faqSettings.button_redirect) {
+
+      case 'calculator':
+        openCalculator()
+        break
+
+      case 'work':
+        navigate('/work')
+        break
+
+      case 'long-work':
+        navigate('/work?format=long')
+        break
+
+      case 'short-work':
+        navigate('/work?format=short')
+        break
+
+      case 'thumbnails':
+        navigate('/#thumbs')
+        break
+
+      case 'pricing':
+        navigate('/#pricing')
+        break
+
+      case 'contact':
+        navigate('/#contact')
+        break
+
+      case 'about':
+        navigate('/about')
+        break
+
+      case 'booking':
+      default:
+        openBooking()
+        break
+
+    }
+
+  }
 
 
   const points = [
@@ -4991,10 +5416,12 @@ function FAQContactSection({ openBooking }) {
           FAQ SECTION
       ===================================== */}
 
-      <section
-        className="prime-faq-section"
-        id="faq"
-      >
+      {faqSettings.visible !== false && (
+
+        <section
+          className="prime-faq-section"
+          id="faq"
+        >
 
 
         {/* LEFT SIDE */}
@@ -5005,55 +5432,56 @@ function FAQContactSection({ openBooking }) {
 
             <i />
 
-            QUESTIONS
+            {faqSettings.label}
 
           </span>
 
 
           <h2 className="prime-faq-heading">
 
-            Good to <em>know.</em>
+            {faqSettings.heading}{' '}
+            <em>{faqSettings.highlight}</em>
 
           </h2>
 
 
           <p>
 
-            Something else on your mind?
-            Just message us.
+            {faqSettings.description}
 
           </p>
 
 
           {/* GLASS ASK ME ANYTHING BUTTON */}
 
-          <button
-            type="button"
-            className="prime-faq-ask"
-            onClick={openBooking}
-          >
+          {faqSettings.button_visible !== false && (
 
-            <span>
+            <button
+              type="button"
+              className="prime-faq-ask"
+              onClick={handleFAQRedirect}
+            >
 
-              Ask me anything
+              <span>
+                {faqSettings.button_text}
+              </span>
 
-            </span>
+              <span className="prime-faq-ask-arrow">
 
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
 
-            <span className="prime-faq-ask-arrow">
+                  <path d="M7 17L17 7M7 7H17V17" />
 
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
+                </svg>
 
-                <path d="M7 17L17 7M7 7H17V17" />
+              </span>
 
-              </svg>
+            </button>
 
-            </span>
-
-          </button>
+          )}
 
         </div>
 
@@ -5136,6 +5564,8 @@ function FAQContactSection({ openBooking }) {
         </div>
 
       </section>
+
+    )}
 
 
 
@@ -5482,12 +5912,287 @@ function FAQContactSection({ openBooking }) {
 
 }
 
+const defaultMarqueeItems = [
+  { id: '1', name: 'REAL ESTATE', icon: 'real-estate', visible: true },
+  { id: '2', name: 'GAMING', icon: 'gaming', visible: true },
+  { id: '3', name: 'TALKING HEADS', icon: 'microphone', visible: true },
+  { id: '4', name: 'BUSINESS CLIENTS', icon: 'business', visible: true },
+  { id: '5', name: 'YOUTUBE', icon: 'youtube', visible: true },
+  { id: '6', name: 'REELS & SHORTS', icon: 'reels', visible: true },
+]
+
+const defaultMarqueeSettings = {
+  speed: 28,
+  direction: 'normal',
+  visible: true,
+}
+
+function MarqueeIcon({ type }) {
+
+  switch (type) {
+
+    case 'real-estate':
+      return (
+        <>
+          <path d="M2 11L12 2L22 11" />
+          <path d="M5 9V21H19V9" />
+          <path d="M10 21V14H14V21" />
+        </>
+      )
+
+    case 'gaming':
+      return (
+        <>
+          <path d="M7 7H17C20 7 22 12 22 16S19 20 16 17H8C5 20 2 20 2 16S4 7 7 7Z" />
+          <path d="M6 11H12M9 8V14" />
+          <path d="M17 11H17.1M19 14H19.1" />
+        </>
+      )
+
+    case 'microphone':
+      return (
+        <>
+          <rect x="9" y="2" width="6" height="13" rx="3" />
+          <path d="M5 10V12A7 7 0 0 0 19 12V10" />
+          <path d="M12 19V22M8 22H16" />
+        </>
+      )
+
+    case 'business':
+      return (
+        <>
+          <rect x="2" y="7" width="20" height="14" rx="3" />
+          <path d="M8 7V3H16V7" />
+          <path d="M2 13H22" />
+        </>
+      )
+
+    case 'youtube':
+      return (
+        <>
+          <rect x="2" y="5" width="20" height="14" rx="4" />
+          <path d="M10 9L15 12L10 15Z" />
+        </>
+      )
+
+    case 'reels':
+      return (
+        <>
+          <rect x="6" y="2" width="12" height="20" rx="3" />
+          <path d="M10 8L15 12L10 16Z" />
+        </>
+      )
+
+    case 'camera':
+      return (
+        <>
+          <path d="M3 6H7L9 3H15L17 6H21V21H3Z" />
+          <circle cx="12" cy="13" r="4" />
+        </>
+      )
+
+    case 'star':
+      return (
+        <path d="M12 2L15 8L22 9L17 14L18 21L12 18L6 21L7 14L2 9L9 8Z" />
+      )
+
+    default:
+      return null
+
+  }
+
+}
+
 
 /* =========================
    MAIN APP
 ========================= */
 
 function App() {
+
+  const [liveMarqueeItems, setLiveMarqueeItems] =
+    useState(defaultMarqueeItems)
+
+  const [liveMarqueeSettings, setLiveMarqueeSettings] =
+    useState(defaultMarqueeSettings)
+
+  useEffect(() => {
+
+    let mounted = true
+
+    async function loadMarquee() {
+
+      try {
+
+        const response = await fetch(
+          `${API}/api/public/site-content/marquee_items`,
+          { cache: 'no-store' }
+        )
+
+        if (!response.ok) return
+
+        const result = await response.json()
+
+        const data = parseJsonField(
+          result.data,
+          []
+        )
+
+        if (
+          !mounted ||
+          !Array.isArray(data) ||
+          !data.length
+        ) return
+
+        const settings = data.find(
+          item => item.type === 'settings'
+        )
+
+        const items = data.filter(
+          item =>
+            item.type !== 'settings' &&
+            typeof item.name === 'string'
+        )
+
+        setLiveMarqueeSettings({
+          ...defaultMarqueeSettings,
+          ...settings,
+        })
+
+        setLiveMarqueeItems(items)
+
+      } catch (error) {
+
+        console.error(
+          'Marquee loading error:',
+          error
+        )
+
+      }
+
+    }
+
+    loadMarquee()
+
+    window.addEventListener(
+      'focus',
+      loadMarquee
+    )
+
+    return () => {
+
+      mounted = false
+
+      window.removeEventListener(
+        'focus',
+        loadMarquee
+      )
+
+    }
+
+  }, [])
+
+  const visibleMarqueeItems =
+    liveMarqueeItems.filter(
+      item =>
+        item.visible !== false &&
+        item.name.trim()
+    )
+
+  const marqueeLoopItems =
+    visibleMarqueeItems.length > 0
+      ? Array.from(
+          {
+            length: Math.max(
+              1,
+              Math.ceil(
+                12 / visibleMarqueeItems.length
+              )
+            ),
+          },
+          () => visibleMarqueeItems
+        ).flat()
+      : []
+
+    const [heroContent, setHeroContent] = useState({
+      line_one: 'Edits that',
+      highlight_one: 'HOOK.',
+      line_two: 'Stories that',
+      highlight_two: 'SELL.',
+      primary_button: 'Start a project →',
+      secondary_button: 'See our work →',
+      primary_redirect: 'calculator',
+      secondary_redirect: 'work',
+    })
+
+    useEffect(() => {
+
+      let active = true
+
+      async function loadHeroContent() {
+
+        try {
+
+          const response = await fetch(
+            `${API}/api/public/site-content/hero_content`,
+            { cache: 'no-store' }
+          )
+
+          if (!response.ok) {
+            throw new Error('Unable to load hero content')
+          }
+
+          const result = await response.json()
+
+          const data =
+            typeof result.data === 'string'
+              ? JSON.parse(result.data)
+              : result.data
+
+          if (
+            active &&
+            data &&
+            typeof data === 'object' &&
+            !Array.isArray(data)
+          ) {
+
+            setHeroContent(previous => ({
+              ...previous,
+              ...data,
+            }))
+
+          }
+
+        } catch (error) {
+
+          console.error(
+            'Hero content error:',
+            error
+          )
+
+        }
+
+      }
+
+      loadHeroContent()
+
+      window.addEventListener(
+        'focus',
+        loadHeroContent
+      )
+
+      return () => {
+
+        active = false
+
+        window.removeEventListener(
+          'focus',
+          loadHeroContent
+        )
+
+      }
+
+    }, [])
 
 useEffect(() => {
   if (
@@ -6114,6 +6819,53 @@ const closeBooking = () => {
 }
   const openCalculator = () => setCalculatorOpen(true)
 
+  function handleHeroRedirect(destination) {
+
+    switch (destination) {
+
+      case 'calculator':
+        openCalculator()
+        break
+
+      case 'booking':
+        openBooking()
+        break
+
+      case 'work':
+        navigate('/work')
+        break
+
+      case 'long-work':
+        navigate('/work?format=long')
+        break
+
+      case 'short-work':
+        navigate('/work?format=short')
+        break
+
+      case 'thumbnails':
+        navigate('/#thumbs')
+        break
+
+      case 'pricing':
+        navigate('/#pricing')
+        break
+
+      case 'contact':
+        navigate('/#contact')
+        break
+
+      case 'about':
+        navigate('/about')
+        break
+
+      default:
+        navigate('/work')
+
+    }
+
+  }
+
   /* ADMIN PAGE */
   if (page === 'admin') {
     return <Admin onExit={() => navigate('/')} />
@@ -6195,11 +6947,19 @@ const closeBooking = () => {
     <h1 className="hero-title">
 
       <span className="hero-line line-one">
-        Edits that <em>HOOK.</em>
+
+        {heroContent.line_one}{' '}
+
+        <em>{heroContent.highlight_one}</em>
+
       </span>
 
       <span className="hero-line line-two">
-        Stories that <em>SELL.</em>
+
+        {heroContent.line_two}{' '}
+
+        <em>{heroContent.highlight_two}</em>
+
       </span>
 
     </h1>
@@ -6209,21 +6969,32 @@ const closeBooking = () => {
       <button
         type="button"
         className="btn btn-fill"
-        onClick={openCalculator}
+        onClick={() =>
+          handleHeroRedirect(
+            heroContent.primary_redirect
+          )
+        }
       >
-        Start a project →
+
+        {heroContent.primary_button}
+
       </button>
 
       <button
         type="button"
         className="btn btn-line"
-        onClick={() => navigate('/work')}
+        onClick={() =>
+          handleHeroRedirect(
+            heroContent.secondary_redirect
+          )
+        }
       >
-        See our work →
+
+        {heroContent.secondary_button}
+
       </button>
 
     </div>
-
   </div>
 
 
@@ -6363,142 +7134,89 @@ const closeBooking = () => {
         
         {/* MARQUEE */}
 
-        <div className="marquee">
+        {liveMarqueeSettings.visible !== false &&
+          marqueeLoopItems.length > 0 && (
 
-          <div className="marquee-track">
+          <div className="marquee">
 
-            {Array.from({ length: 2 }, (_, groupIndex) => (
+            <div
+              className="marquee-track"
+              style={{
+                animationDuration: `${
+                  Math.min(
+                    90,
+                    Math.max(
+                      10,
+                      Number(liveMarqueeSettings.speed) || 28
+                    )
+                  )
+                }s`,
 
-              <div
-                className="marquee-group"
-                key={groupIndex}
-                aria-hidden={groupIndex === 1}
-              >
+                animationDirection:
+                  liveMarqueeSettings.direction === 'reverse'
+                    ? 'reverse'
+                    : 'normal',
+              }}
+            >
 
-                {[
-                  {
-                    name: 'REAL ESTATE',
-                    icon: (
-                      <>
-                        <path d="M2 11L12 2L22 11" />
-                        <path d="M5 9V21H19V9" />
-                        <path d="M10 21V14H14V21" />
-                      </>
-                    ),
-                  },
+              {Array.from(
+                { length: 2 },
+                (_, groupIndex) => (
 
-                  {
-                    name: 'GAMING',
-                    icon: (
-                      <>
-                        <path d="M7 7H17C20 7 22 12 22 16S19 20 16 17H8C5 20 2 20 2 16S4 7 7 7Z" />
-                        <path d="M6 11H12M9 8V14" />
-                        <path d="M17 11H17.1M19 14H19.1" />
-                      </>
-                    ),
-                  },
-
-                  {
-                    name: 'TALKING HEADS',
-                    icon: (
-                      <>
-                        <rect
-                          x="9"
-                          y="2"
-                          width="6"
-                          height="13"
-                          rx="3"
-                        />
-                        <path d="M5 10V12A7 7 0 0 0 19 12V10" />
-                        <path d="M12 19V22M8 22H16" />
-                      </>
-                    ),
-                  },
-
-                  {
-                    name: 'BUSINESS CLIENTS',
-                    icon: (
-                      <>
-                        <rect
-                          x="2"
-                          y="7"
-                          width="20"
-                          height="14"
-                          rx="3"
-                        />
-                        <path d="M8 7V3H16V7" />
-                        <path d="M2 13H22" />
-                      </>
-                    ),
-                  },
-
-                  {
-                    name: 'YOUTUBE',
-                    icon: (
-                      <>
-                        <rect
-                          x="2"
-                          y="5"
-                          width="20"
-                          height="14"
-                          rx="4"
-                        />
-                        <path d="M10 9L15 12L10 15Z" />
-                      </>
-                    ),
-                  },
-
-                  {
-                    name: 'REELS & SHORTS',
-                    icon: (
-                      <>
-                        <rect
-                          x="6"
-                          y="2"
-                          width="12"
-                          height="20"
-                          rx="3"
-                        />
-                        <path d="M10 8L15 12L10 16Z" />
-                      </>
-                    ),
-                  },
-
-                ].map((item) => (
-
-                  <span
-                    className="marquee-item"
-                    key={item.name}
+                  <div
+                    className="marquee-group"
+                    key={groupIndex}
+                    aria-hidden={groupIndex === 1}
                   >
 
-                    <svg
-                      className="marquee-icon"
-                      viewBox="0 0 24 24"
-                      aria-hidden="true"
-                    >
-                      {item.icon}
-                    </svg>
+                    {marqueeLoopItems.map(
+                      (item, index) => (
 
-                    {item.name}
+                        <span
+                          className="marquee-item"
+                          key={`${item.id}-${index}`}
+                        >
 
-                    <b
-                      className="marquee-slash"
-                      aria-hidden="true"
-                    >
-                      /
-                    </b>
+                          {item.icon !== 'none' && (
 
-                  </span>
+                            <svg
+                              className="marquee-icon"
+                              viewBox="0 0 24 24"
+                              aria-hidden="true"
+                            >
 
-                ))}
+                              <MarqueeIcon
+                                type={item.icon}
+                              />
 
-              </div>
+                            </svg>
 
-            ))}
+                          )}
+
+                          {item.name}
+
+                          <b
+                            className="marquee-slash"
+                            aria-hidden="true"
+                          >
+                            /
+                          </b>
+
+                        </span>
+
+                      )
+                    )}
+
+                  </div>
+
+                )
+              )}
+
+            </div>
 
           </div>
 
-        </div>
+        )}
 
       </main>
 
@@ -6839,7 +7557,11 @@ const closeBooking = () => {
 
       {/* FAQ & FINAL CONTACT */}
 
-      <FAQContactSection openBooking={openBooking} />
+      <FAQContactSection
+        openBooking={openBooking}
+        openCalculator={openCalculator}
+        navigate={navigate}
+      />
 
       {/* FOOTER */}
       

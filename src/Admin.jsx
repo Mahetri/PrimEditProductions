@@ -1,5 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import './Admin.css'
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell
+} from 'recharts'
+import WebsiteManager from './WebsiteManager'
 
 const API = 'http://localhost:5000'
 
@@ -99,6 +112,11 @@ const SECTIONS = {
 
 const MENU = [
   { id: 'dashboard', label: 'Dashboard', icon: '▦' },
+  {
+    id: 'website-manager',
+    label: 'Website Manager',
+    icon: '⚙'
+  },
   { id: 'showreel', label: 'Hero Showreel', icon: '▶' },
   { id: 'niches', label: 'Niches', icon: '◇' },
   { id: 'projects', label: 'Selected Work', icon: '▣' },
@@ -1883,7 +1901,7 @@ async function saveCategory(event) {
   }
 
   return (
-    <div className="admin-shell">
+    <div className="admin-shell" data-lenis-prevent>
       <aside className="admin-sidebar">
         <div className="admin-sidebar-brand">
           <div className="admin-original-logo-box">
@@ -1962,6 +1980,8 @@ async function saveCategory(event) {
             <h2>
               {active === 'dashboard'
                 ? 'Dashboard'
+                : active === 'website-manager'
+                  ? 'Website Manager'
                 : active === 'custom-plans'
                   ? 'Custom Plans'
                 : active === 'bookings'
@@ -2056,6 +2076,8 @@ async function saveCategory(event) {
               </div>
             </div>
 
+            <BookingRevenue bookings={bookings} />
+
             <div className="admin-dashboard-heading">
               <div>
                 <div className="admin-eyebrow">QUICK ACCESS</div>
@@ -2108,6 +2130,16 @@ async function saveCategory(event) {
               </div>
             </div>
           </section>
+        )}
+
+        {active === 'website-manager' && (
+
+          <WebsiteManager
+            request={request}
+            setError={setError}
+            setNotice={setNotice}
+          />
+
         )}
 
         {active === 'showreel' && (
@@ -3680,6 +3712,412 @@ function CustomPlanRequests({ request }) {
       )}
 
     </section>
+
+  )
+
+}
+
+/* ========================================
+   BOOKING REVENUE DASHBOARD
+======================================== */
+
+function BookingRevenue({ bookings = [] }) {
+
+  const currentYear = new Date().getFullYear()
+
+  const [year, setYear] = useState(currentYear)
+
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr',
+    'May', 'Jun', 'Jul', 'Aug',
+    'Sep', 'Oct', 'Nov', 'Dec'
+  ]
+
+  const formatMoney = value =>
+    new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2
+    }).format(value)
+
+  const chartData = months.map(month => ({
+    month,
+    packages: 0,
+    custom: 0,
+    total: 0
+  }))
+
+  bookings.forEach(row => {
+
+    // Cancelled bookings exclude
+    if (row.status === 'cancelled') return
+
+    // Booking create hone ki date
+    const date = new Date(
+      row.created_at || row.booking_date
+    )
+
+    if (Number.isNaN(date.getTime())) return
+
+    if (date.getFullYear() !== Number(year)) return
+
+    // Booking price
+    const amount = Number(row.package_price || 0)
+
+    if (!Number.isFinite(amount) || amount <= 0) return
+
+    // Calculator details
+    let details = row.calculator_details
+
+    if (typeof details === 'string') {
+      try {
+        details = JSON.parse(details)
+      } catch {
+        details = {}
+      }
+    }
+
+    // Identify Custom Plan
+    const isCustomPlan =
+      details?.source === 'custom-plan' ||
+      String(row.package_name || '')
+        .trim()
+        .toLowerCase() === 'custom plan'
+
+    const month = date.getMonth()
+
+    if (isCustomPlan) {
+
+      chartData[month].custom += amount
+
+    } else {
+
+      chartData[month].packages += amount
+
+    }
+
+    chartData[month].total += amount
+
+  })
+
+  const packageTotal = chartData.reduce(
+    (sum, item) => sum + item.packages, 0
+  )
+
+  const customTotal = chartData.reduce(
+    (sum, item) => sum + item.custom, 0
+  )
+
+  const totalRevenue = packageTotal + customTotal
+
+  const pieData = [
+    {
+      name: 'Packages',
+      value: packageTotal,
+      color: '#9333ea'
+    },
+    {
+      name: 'Custom Plans',
+      value: customTotal,
+      color: '#c084fc'
+    }
+  ]
+
+  const displayPieData = totalRevenue > 0
+    ? pieData
+    : [{ name: 'No bookings', value: 1, color: '#30243d' }]
+
+  return (
+
+    <div className="admin-revenue-panel">
+
+      {/* LEFT SIDE GRAPH */}
+
+      <div className="admin-revenue-left">
+
+        <div className="admin-revenue-header">
+
+          <div className="admin-revenue-title">
+
+            <div className="admin-revenue-icon">
+              ₹
+            </div>
+
+            <div>
+
+              <h3>Booking Revenue Overview</h3>
+
+              <p>
+                Booking value from Packages & Custom Plans
+              </p>
+
+            </div>
+
+          </div>
+
+          <select
+            value={year}
+            onChange={e => setYear(Number(e.target.value))}
+            className="admin-revenue-filter"
+          >
+
+            {[0, 1, 2, 3, 4].map(offset => (
+
+              <option
+                key={offset}
+                value={currentYear - offset}
+              >
+                {offset === 0
+                  ? 'This Year'
+                  : currentYear - offset}
+              </option>
+
+            ))}
+
+          </select>
+
+        </div>
+
+        <div className="admin-revenue-chart">
+
+          <ResponsiveContainer width="100%" height="100%">
+
+            <AreaChart
+              data={chartData}
+              margin={{
+                top: 15,
+                right: 15,
+                left: 15,
+                bottom: 5
+              }}
+            >
+
+              <defs>
+
+                <linearGradient
+                  id="revenueGradient"
+                  x1="0"
+                  y1="0"
+                  x2="0"
+                  y2="1"
+                >
+
+                  <stop
+                    offset="0%"
+                    stopColor="#9333ea"
+                    stopOpacity={0.45}
+                  />
+
+                  <stop
+                    offset="100%"
+                    stopColor="#9333ea"
+                    stopOpacity={0.02}
+                  />
+
+                </linearGradient>
+
+              </defs>
+
+              <CartesianGrid
+                stroke="#30243d"
+                strokeDasharray="3 3"
+                vertical={false}
+              />
+
+              <XAxis
+                dataKey="month"
+                stroke="#a8a0b8"
+                fontSize={11}
+                axisLine={false}
+                tickLine={false}
+              />
+
+              <YAxis
+                stroke="#a8a0b8"
+                fontSize={10}
+                axisLine={false}
+                tickLine={false}
+                width={75}
+                tickFormatter={formatMoney}
+              />
+
+              <Tooltip
+                formatter={value => formatMoney(value)}
+                contentStyle={{
+                  background: '#21152f',
+                  border: '1px solid #49305f',
+                  borderRadius: '12px',
+                  color: '#ffffff'
+                }}
+                labelStyle={{ color: '#ffffff' }}
+              />
+
+              <Area
+                type="monotone"
+                dataKey="total"
+                name="Total Revenue"
+                stroke="#a855f7"
+                strokeWidth={3}
+                fill="url(#revenueGradient)"
+                dot={{ r: 3, fill: '#a855f7' }}
+                activeDot={{ r: 6 }}
+              />
+
+              <Area
+                type="monotone"
+                dataKey="packages"
+                name="Packages"
+                stroke="#c084fc"
+                strokeWidth={2}
+                fill="transparent"
+                dot={false}
+              />
+
+              <Area
+                type="monotone"
+                dataKey="custom"
+                name="Custom Plans"
+                stroke="#e9d5ff"
+                strokeWidth={2}
+                fill="transparent"
+                dot={false}
+              />
+
+            </AreaChart>
+
+          </ResponsiveContainer>
+
+        </div>
+
+        {/* GRAPH LEGEND */}
+
+        <div className="admin-revenue-legend">
+
+          <div>
+            <i style={{ background: '#a855f7' }} />
+            <span>Total Revenue</span>
+            <strong>{formatMoney(totalRevenue)}</strong>
+          </div>
+
+          <div>
+            <i style={{ background: '#c084fc' }} />
+            <span>Packages</span>
+            <strong>{formatMoney(packageTotal)}</strong>
+          </div>
+
+          <div>
+            <i style={{ background: '#e9d5ff' }} />
+            <span>Custom Plans</span>
+            <strong>{formatMoney(customTotal)}</strong>
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* RIGHT SIDE DONUT GRAPH */}
+
+      <div className="admin-revenue-right">
+
+        <h3>Booking Revenue Split</h3>
+
+        <div className="admin-revenue-split">
+
+          <div className="admin-revenue-donut">
+
+            <ResponsiveContainer width="100%" height="100%">
+
+              <PieChart>
+
+                <Pie
+                  data={displayPieData}
+                  dataKey="value"
+                  innerRadius="70%"
+                  outerRadius="95%"
+                  paddingAngle={totalRevenue > 0 ? 3 : 0}
+                  stroke="none"
+                >
+
+                  {displayPieData.map(item => (
+
+                    <Cell
+                      key={item.name}
+                      fill={item.color}
+                    />
+
+                  ))}
+
+                </Pie>
+
+                {totalRevenue > 0 && (
+                  <Tooltip
+                    formatter={value => formatMoney(value)}
+                    contentStyle={{
+                      background: '#21152f',
+                      border: '1px solid #49305f',
+                      borderRadius: '10px'
+                    }}
+                  />
+                )}
+
+              </PieChart>
+
+            </ResponsiveContainer>
+
+            <div className="admin-donut-center">
+
+              <strong>
+                {formatMoney(totalRevenue)}
+              </strong>
+
+              <span>Total Revenue</span>
+
+            </div>
+
+          </div>
+
+          <div className="admin-donut-legend">
+
+            {pieData.map(item => (
+
+              <div
+                key={item.name}
+                className="admin-donut-item"
+              >
+
+                <div>
+
+                  <i style={{ background: item.color }} />
+
+                  <span>{item.name}</span>
+
+                </div>
+
+                <strong>
+                  {formatMoney(item.value)}
+                </strong>
+
+                <small>
+
+                  {totalRevenue
+                    ? ((item.value / totalRevenue) * 100)
+                        .toFixed(1)
+                    : '0.0'}%
+
+                </small>
+
+              </div>
+
+            ))}
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
 
   )
 
