@@ -775,6 +775,55 @@ export default function WebsiteManager({
     try {
       const parsed = JSON.parse(content)
 
+        if (active === 'contact_settings') {
+
+    const data = {
+        ...contactDefaults,
+        ...parsed,
+    }
+
+    if (
+        data.email &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        data.email.trim()
+        )
+    ) {
+        throw new Error('Enter a valid email address.')
+    }
+
+    if (
+        data.whatsapp &&
+        !/^[1-9]\d{7,14}$/.test(
+        data.whatsapp.replace(/\D/g, '')
+        )
+    ) {
+        throw new Error(
+        'Enter WhatsApp number with country code.'
+        )
+    }
+
+    for (const key of ['instagram', 'discord']) {
+
+        if (!data[key]) continue
+
+        let url
+
+        try {
+        url = new URL(data[key].trim())
+        } catch {
+        throw new Error(`Invalid ${key} URL.`)
+        }
+
+        if (url.protocol !== 'https:') {
+        throw new Error(
+            `${key} URL must start with https://`
+        )
+        }
+
+    }
+
+    }
+
       if (active === 'faqs') {
 
         if (!Array.isArray(parsed)) {
@@ -977,7 +1026,258 @@ export default function WebsiteManager({
 
           ) : ready ? (
 
-            active === 'faqs' ? (
+            active === 'contact_settings' ? (
+
+                <fieldset
+                    className="wm-why-manager wm-contact-manager"
+                    disabled={saving}
+                >
+
+                    <h4>Contact Section Settings</h4>
+
+                    <label className="wm-visibility">
+
+                    <input
+                        type="checkbox"
+                        checked={contactData.visible !== false}
+                        onChange={e =>
+                        updateContactField(
+                            'visible',
+                            e.target.checked
+                        )
+                        }
+                    />
+
+                    Show Contact Section
+
+                    </label>
+
+                    <div className="wm-form-grid">
+
+                    {[
+                        ['heading', 'Heading Line 1'],
+                        ['second_line', 'Heading Line 2'],
+                        ['highlight', 'Highlighted Text'],
+                        ['description', 'Description'],
+                        ['point_one', 'Point 1'],
+                        ['point_two', 'Point 2'],
+                        ['point_three', 'Point 3'],
+                        ['card_label', 'Contact Card Label'],
+                        ['card_heading', 'Contact Card Heading'],
+                        ['note', 'Bottom Note'],
+                    ].map(([key, label]) => (
+
+                        <div className="wm-field" key={key}>
+
+                        <label>{label}</label>
+
+                        <input
+                            value={contactData[key] ?? ''}
+                            onChange={e =>
+                            updateContactField(
+                                key,
+                                e.target.value
+                            )
+                            }
+                        />
+
+                        </div>
+
+                    ))}
+
+                    </div>
+
+                    <h4>Social Media & Contact Details</h4>
+
+                    <div className="wm-contact-social-grid">
+
+                    {[
+                        ['instagram', 'Instagram', 'https://instagram.com/...'],
+                        ['email', 'Email', 'hello@example.com'],
+                        ['whatsapp', 'WhatsApp', '+91XXXXXXXXXX'],
+                        ['discord', 'Discord', 'https://discord.gg/...'],
+                    ].map(([key, label, placeholder]) => (
+
+                        <div
+                        className="wm-why-edit-card"
+                        key={key}
+                        >
+
+                        <div className="wm-why-card-top">
+
+                            <strong>{label}</strong>
+
+                            <label className="wm-visibility">
+
+                            <input
+                                type="checkbox"
+                                checked={
+                                contactData[`${key}_visible`] !== false
+                                }
+                                onChange={e =>
+                                updateContactField(
+                                    `${key}_visible`,
+                                    e.target.checked
+                                )
+                                }
+                            />
+
+                            Show
+
+                            </label>
+
+                        </div>
+
+                        <div className="wm-field">
+
+                            <label>
+                            {key === 'email'
+                                ? 'Email Address'
+                                : key === 'whatsapp'
+                                ? 'WhatsApp Number'
+                                : 'Profile URL'}
+                            </label>
+
+                            <input
+                            placeholder={placeholder}
+                            value={contactData[key] ?? ''}
+                            onChange={e =>
+                                updateContactField(
+                                key,
+                                e.target.value
+                                )
+                            }
+                            />
+
+                        </div>
+
+                        <div className="wm-field">
+
+                            <label>Display Title</label>
+
+                            <input
+                            value={contactData[`${key}_title`] ?? ''}
+                            onChange={e =>
+                                updateContactField(
+                                `${key}_title`,
+                                e.target.value
+                                )
+                            }
+                            />
+
+                        </div>
+
+                        <div className="wm-field">
+
+                            <label>Subtitle</label>
+
+                            <input
+                            value={contactData[`${key}_subtitle`] ?? ''}
+                            onChange={e =>
+                                updateContactField(
+                                `${key}_subtitle`,
+                                e.target.value
+                                )
+                            }
+                            />
+
+                        </div>
+
+                        </div>
+
+                    ))}
+
+                    </div>
+
+                    <div className="wm-why-preview">
+
+                    <span className="wm-preview-label">
+                        LIVE PREVIEW
+                    </span>
+
+                    {contactData.visible !== false ? (
+
+                        <>
+
+                        <h2>
+                            {contactData.heading}
+
+                            <br />
+
+                            {contactData.second_line}{' '}
+
+                            <em>{contactData.highlight}</em>
+                        </h2>
+
+                        <p>{contactData.description}</p>
+
+                        <div className="wm-contact-preview-points">
+
+                            {[
+                            contactData.point_one,
+                            contactData.point_two,
+                            contactData.point_three,
+                            ].filter(Boolean).map((point, index) => (
+
+                            <div key={index}>
+                                <span>{index + 1}</span>
+                                {point}
+                            </div>
+
+                            ))}
+
+                        </div>
+
+                        <div className="wm-contact-preview-socials">
+
+                            <small>{contactData.card_label}</small>
+
+                            <h3>{contactData.card_heading}</h3>
+
+                            {[
+                            'instagram',
+                            'email',
+                            'whatsapp',
+                            'discord',
+                            ].filter(
+                            key => contactData[`${key}_visible`] !== false
+                            ).map(key => (
+
+                            <div
+                                className="wm-contact-preview-row"
+                                key={key}
+                            >
+
+                                <strong>
+                                {contactData[`${key}_title`]}
+                                </strong>
+
+                                <small>
+                                {contactData[key] ||
+                                    contactData[`${key}_subtitle`]}
+                                </small>
+
+                            </div>
+
+                            ))}
+
+                            <p>{contactData.note}</p>
+
+                        </div>
+
+                        </>
+
+                    ) : (
+
+                        <p>This section is hidden.</p>
+
+                    )}
+
+                    </div>
+
+                </fieldset>
+
+                ) : active === 'faqs' ? (
 
                 <fieldset
                     className="wm-why-manager wm-faq-manager"

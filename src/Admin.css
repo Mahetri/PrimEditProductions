@@ -3331,3 +3331,95 @@
   }
 
 }
+
+/* ========================================
+   CONTACT & SOCIAL LINKS MANAGER
+======================================== */
+
+.wm-contact-social-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.wm-contact-manager .wm-why-edit-card {
+  padding: 16px;
+  gap: 12px;
+}
+
+.wm-contact-manager .wm-why-card-top {
+  justify-content: space-between;
+}
+
+.wm-contact-preview-points {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 450px;
+  margin: 24px auto;
+  text-align: left;
+}
+
+.wm-contact-preview-points > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.wm-contact-preview-points span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #9333ea25;
+  color: #c084fc;
+}
+
+.wm-contact-preview-socials {
+  max-width: 450px;
+  margin: 25px auto 0;
+  padding: 20px;
+  border: 1px solid #9333ea40;
+  border-radius: 18px;
+  background: #21152f80;
+  text-align: left;
+}
+
+.wm-contact-preview-socials > small {
+  color: #c084fc;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+}
+
+.wm-contact-preview-socials h3 {
+  margin: 10px 0 18px;
+}
+
+.wm-contact-preview-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px;
+  margin-bottom: 10px;
+  border: 1px solid #9333ea30;
+  border-radius: 10px;
+  background: #100d1950;
+}
+
+.wm-contact-preview-row strong {
+  font-size: 13px;
+}
+
+.wm-contact-preview-row small {
+  color: #a8a0b8;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1000px) {
+  .wm-contact-social-grid {
+    grid-template-columns: 1fr;
+  }
+}

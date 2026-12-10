@@ -5060,6 +5060,75 @@ function ContactParticles() {
 
 }
 
+const contactDefaults = {
+  visible: true,
+
+  heading: "Let's make your",
+  second_line: 'next video',
+  highlight: 'stand out.',
+
+  description:
+    'Turn your raw footage into content that connects, engages and makes an impact.',
+
+  point_one: 'Understand your content goals',
+  point_two: 'Explore your creative direction',
+  point_three: 'Build your editing strategy',
+
+  card_label: "L{contactSettings.card_label}ET'S CONNECT",
+  card_heading: '{contactSettings.card_heading}',
+  note: '{contactSettings.note}',
+
+  instagram: '',
+  email: '',
+  whatsapp: '',
+  discord: '',
+
+  instagram_visible: true,
+  email_visible: true,
+  whatsapp_visible: true,
+  discord_visible: true,
+
+  instagram_title: '{contactSettings.instagram_title}',
+  instagram_subtitle: '{contactSettings.instagram_subtitle}',
+
+  email_title: '{contactSettings.email_title}',
+  email_subtitle: 'Email our team',
+
+  whatsapp_title: 'WhatsApp',
+  whatsapp_subtitle: 'Chat with us',
+
+  discord_title: 'Discord',
+  discord_subtitle: 'Message us directly',
+}
+
+function getContactLink(type, value) {
+
+  const text = String(value || '').trim()
+
+  if (!text) return ''
+
+  if (type === 'email') {
+    return `mailto:${text}`
+  }
+
+  if (type === 'whatsapp') {
+    return `https://wa.me/${text.replace(/\D/g, '')}`
+  }
+
+  try {
+
+    const url = new URL(text)
+
+    return url.protocol === 'https:'
+      ? url.href
+      : ''
+
+  } catch {
+    return ''
+  }
+
+}
+
 
 /* =========================================
    FAQ & FINAL CONTACT SECTION
@@ -5069,6 +5138,7 @@ function FAQContactSection({
   openBooking,
   openCalculator,
   navigate,
+  contactSettings = contactDefaults,
 }) {
 
   const [activeFAQs, setActiveFAQs] =
@@ -5084,10 +5154,16 @@ function FAQContactSection({
      YOUR SOCIAL CONTACT DETAILS
   ========================================= */
 
-  const email = ''
-  const whatsapp = ''
-  const instagram = ''
-  const discord = ''
+  const email = contactSettings.email
+  const whatsapp = contactSettings.whatsapp
+  const instagram = getContactLink(
+    'instagram',
+    contactSettings.instagram
+  )
+  const discord = getContactLink(
+    'discord',
+    contactSettings.discord
+  )
 
 
   /* =========================================
@@ -5293,14 +5369,10 @@ function FAQContactSection({
 
 
   const points = [
-
-    'Understand your content goals',
-
-    'Explore your creative direction',
-
-    'Build your editing strategy',
-
-  ]
+    contactSettings.point_one,
+    contactSettings.point_two,
+    contactSettings.point_three,
+  ].filter(Boolean)
 
 
   /* =========================================
@@ -5573,10 +5645,12 @@ function FAQContactSection({
           FINAL CONTACT SECTION
       ===================================== */}
 
-      <section
-        className="prime-final-contact"
-        id="contact"
-      >
+      {contactSettings.visible !== false && (
+
+        <section
+          className="prime-final-contact"
+          id="contact"
+        >
 
 
         {/* INTERACTIVE BACKGROUND DOTS */}
@@ -5593,19 +5667,19 @@ function FAQContactSection({
 
             <h2>
 
-              Let's make your
+              {contactSettings.heading}
 
               <br />
 
-              next video <em>stand out.</em>
+              {contactSettings.second_line}{' '}
+              <em>{contactSettings.highlight}</em>
 
             </h2>
 
 
             <p className="prime-contact-description">
 
-              Turn your raw footage into content
-              that connects, engages and makes an impact.
+              {contactSettings.description}
 
             </p>
 
@@ -5670,6 +5744,8 @@ function FAQContactSection({
 
             {/* INSTAGRAM */}
 
+            {contactSettings.instagram_visible !== false && (
+
             <button
               type="button"
               className="prime-social-row prime-social-featured"
@@ -5714,9 +5790,13 @@ function FAQContactSection({
 
             </button>
 
+            )}
+
 
 
             {/* GMAIL */}
+
+            {contactSettings.email_visible !== false && (
 
             <div
               className="prime-social-row"
@@ -5770,7 +5850,7 @@ function FAQContactSection({
 
                 <small>
 
-                  {email || 'Email our team'}
+                  {email || contactSettings.email_subtitle}
 
                 </small>
 
@@ -5790,9 +5870,13 @@ function FAQContactSection({
 
             </div>
 
+            )}
+
 
 
             {/* WHATSAPP */}
+
+            {contactSettings.whatsapp_visible !== false && (
 
             <button
               type="button"
@@ -5819,13 +5903,13 @@ function FAQContactSection({
 
                 <strong>
 
-                  WhatsApp
+                  {contactSettings.whatsapp_title}
 
                 </strong>
 
                 <small>
 
-                  {whatsapp || 'Chat with us'}
+                  {whatsapp || contactSettings.whatsapp_subtitle}
 
                 </small>
 
@@ -5844,9 +5928,13 @@ function FAQContactSection({
 
             </button>
 
+            )}
+
 
 
             {/* DISCORD */}
+
+            {contactSettings.discord_visible !== false && (
 
             <button
               type="button"
@@ -5867,13 +5955,13 @@ function FAQContactSection({
 
                 <strong>
 
-                  Discord
+                  {contactSettings.discord_title}
 
                 </strong>
 
                 <small>
 
-                  Message us directly
+                  {contactSettings.discord_subtitle}
 
                 </small>
 
@@ -5892,6 +5980,8 @@ function FAQContactSection({
 
             </button>
 
+            )}
+
 
 
             <p className="prime-contact-note">
@@ -5905,6 +5995,8 @@ function FAQContactSection({
         </div>
 
       </section>
+
+      )}
 
     </div>
 
@@ -6009,6 +6101,74 @@ function MarqueeIcon({ type }) {
 ========================= */
 
 function App() {
+
+  const [contactSettings, setContactSettings] =
+    useState(contactDefaults)
+
+  useEffect(() => {
+
+    let mounted = true
+
+    async function loadContactSettings() {
+
+      try {
+
+        const response = await fetch(
+          `${API}/api/public/site-content/contact_settings`,
+          { cache: 'no-store' }
+        )
+
+        if (!response.ok) return
+
+        const result = await response.json()
+
+        const data = parseJsonField(
+          result.data,
+          {}
+        )
+
+        if (
+          !mounted ||
+          !data ||
+          typeof data !== 'object' ||
+          Array.isArray(data)
+        ) return
+
+        setContactSettings({
+          ...contactDefaults,
+          ...data,
+        })
+
+      } catch (error) {
+
+        console.error(
+          'Contact settings loading error:',
+          error
+        )
+
+      }
+
+    }
+
+    loadContactSettings()
+
+    window.addEventListener(
+      'focus',
+      loadContactSettings
+    )
+
+    return () => {
+
+      mounted = false
+
+      window.removeEventListener(
+        'focus',
+        loadContactSettings
+      )
+
+    }
+
+  }, [])
 
   const [liveMarqueeItems, setLiveMarqueeItems] =
     useState(defaultMarqueeItems)
@@ -7561,6 +7721,7 @@ const closeBooking = () => {
         openBooking={openBooking}
         openCalculator={openCalculator}
         navigate={navigate}
+        contactSettings={contactSettings}
       />
 
       {/* FOOTER */}
@@ -7615,54 +7776,68 @@ const closeBooking = () => {
 
               <div className="prime-footer-socials">
 
-                <a
-                  href="#contact"
-                  className="footer-instagram"
-                  aria-label="Instagram contact"
-                >
-                  <SiInstagram />
-                </a>
+                {[
+                  ['instagram', SiInstagram],
+                  ['email', null],
+                  ['whatsapp', SiWhatsapp],
+                  ['discord', SiDiscord],
+                ].map(([key, SocialIcon]) => {
 
+                  if (
+                    contactSettings[`${key}_visible`] === false
+                  ) return null
 
-                <a
-                  href="#contact"
-                  className="footer-email"
-                  aria-label="Email contact"
-                >
+                  const href = getContactLink(
+                    key,
+                    contactSettings[key]
+                  )
 
-                  <svg viewBox="0 0 24 24">
+                  return (
 
-                    <rect
-                      x="3"
-                      y="5"
-                      width="18"
-                      height="14"
-                      rx="3"
-                    />
+                    <a
+                      key={key}
+                      href={href || undefined}
+                      className={`footer-${key}`}
+                      aria-label={`${key} contact`}
+                      aria-disabled={!href}
+                      target={
+                        key === 'email'
+                          ? undefined
+                          : '_blank'
+                      }
+                      rel="noopener noreferrer"
+                      onClick={event => {
+                        if (!href) event.preventDefault()
+                      }}
+                    >
 
-                    <path d="M3 7L12 13L21 7" />
+                      {SocialIcon ? (
 
-                  </svg>
+                        <SocialIcon />
 
-                </a>
+                      ) : (
 
+                        <svg viewBox="0 0 24 24">
 
-                <a
-                  href="#contact"
-                  className="footer-whatsapp"
-                  aria-label="WhatsApp contact"
-                >
-                  <SiWhatsapp />
-                </a>
+                          <rect
+                            x="3"
+                            y="5"
+                            width="18"
+                            height="14"
+                            rx="3"
+                          />
 
+                          <path d="M3 7L12 13L21 7" />
 
-                <a
-                  href="#contact"
-                  className="footer-discord"
-                  aria-label="Discord contact"
-                >
-                  <SiDiscord />
-                </a>
+                        </svg>
+
+                      )}
+
+                    </a>
+
+                  )
+
+                })}
 
               </div>
 
